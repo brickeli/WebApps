@@ -1,4 +1,6 @@
 // shared/js/shell.js
+import { initTheme } from './theme.js';
+
 const ICONS = {
     close: '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>',
     theme: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
@@ -44,9 +46,9 @@ function injectShellMarkup({
     if (title && !document.querySelector('.status-bar')) {
         const modeBtnHtml = modeToggle
             ? `<button id="mode-toggle" class="mode-btn" aria-pressed="false">
-                    <svg id="mode-icon" class="icon" viewBox="0 0 24 24">${modeToggle.icon}</svg>
-                    <span id="mode-label">${modeToggle.label}</span>
-                    <span id="mode-badge" class="user-notes toggle-status ${modeToggle.badgeState || 'on'}">${modeToggle.badgeText || 'ON'}</span>
+                    <svg id="mode-icon" class="icon" viewBox="0 0 24 24">${modeToggle.off.icon}</svg>
+                    <span id="mode-label">${modeToggle.off.label}</span>
+                    <span id="mode-badge" class="user-notes toggle-status ${modeToggle.off.badge.toLowerCase()}">${modeToggle.off.badge}</span>
                </button>`
             : '';
 
@@ -197,20 +199,73 @@ function injectShellMarkup({
     }
 }
 
-let liveTimer = null;
+/**
+ * Render the mode toggle (Notes / Shade-Circle / Fill-Cross) from the game's config:
+ *   modeToggle = { activeClass, syncSelector?, off: { icon, label, badge }, on?: { icon, label, badge } }
+ * `on` falls back to `off` for games whose button looks the same in both states.
+ */
+export function renderModeButton(modeToggle, isActive) {
+    if (!modeToggle) return;
+    const view = isActive ? (modeToggle.on ?? modeToggle.off) : modeToggle.off;
+    const btn = document.getElementById('mode-toggle');
+    btn?.classList.toggle(modeToggle.activeClass, isActive);
+    btn?.setAttribute('aria-pressed', String(isActive));
+    if (modeToggle.syncSelector) {
+        document.querySelectorAll(modeToggle.syncSelector)
+            .forEach(el => el.classList.toggle(modeToggle.activeClass, isActive));
+    }
+    const icon = document.getElementById('mode-icon');
+    const label = document.getElementById('mode-label');
+    const badge = document.getElementById('mode-badge');
+    if (icon) icon.innerHTML = view.icon;
+    if (label) label.textContent = view.label;
+    if (badge) {
+        badge.textContent = view.badge;
+        badge.className = `user-notes toggle-status ${view.badge.toLowerCase()}`;
+    }
+}
+
+/** Timer text, pause overlay and board visibility for every game. */
+export function renderTimerDisplay(timeStr, isPaused) {
+    // While paused the board is hidden, so take it out of the tab order and accessibility tree.
+    const board = document.getElementById('board');
+    if (board) board.inert = isPaused;
+
+    document.getElementById('timer-btn')?.classList.toggle('paused', isPaused);
+    const overlay = document.getElementById('pause-overlay');
+    if (overlay) {
+        overlay.classList.toggle('visible', isPaused);
+        overlay.classList.toggle('open', isPaused);
+        overlay.style.display = isPaused ? 'flex' : 'none';
+    }
+    const text = document.getElementById('timer-text');
+    if (text) text.textContent = isPaused ? 'Resume' : timeStr;
+}
+
+// One pending message per live region: calls made in the same moment are joined, not lost.
+const liveQueue = {};
 
 /**
  * Announce a message to screen readers without changing the visible UI.
  * Polite by default; pass { assertive: true } for errors or conflicts.
+ * Messages sent within the same moment (a hint that also completes a row) are read together.
  */
 export function announce(message, { assertive = false } = {}) {
-    const region = document.getElementById(assertive ? 'sr-alert' : 'sr-live');
+    const id = assertive ? 'sr-alert' : 'sr-live';
+    const region = document.getElementById(id);
     if (!region) return;
+    const q = (liveQueue[id] ||= { timer: null, text: '' });
+    q.text = q.timer ? `${q.text}. ${message}` : message;
     region.textContent = '';
-    clearTimeout(liveTimer);
+    clearTimeout(q.timer);
     // Re-setting after a tick lets repeated identical messages be re-read.
-    liveTimer = setTimeout(() => { region.textContent = message; }, 50);
+    q.timer = setTimeout(() => { region.textContent = q.text; q.timer = null; }, 50);
 }
+
+// Conflict tracking: announce only when the board goes from clean to conflicted (and back),
+// so every keystroke on an already-conflicted board does not re-announce.
+let conflictCount = 0;
+let completedUnits = new Set();
 
 export function initShell({
     storage,
@@ -222,11 +277,15 @@ export function initShell({
     howToHtml = '',
     onReset,
     onNewGame,
-    onStatsClose,
-    onHowToClose,
+    onDifficultyChange,   // ({ label, dataset }) => void, after the active tab is updated
+    onModeToggle,         // click on the mode button
+    onUndo,
+    onHint,
+    restoreFocus,         // return keyboard focus to the board after the stats / how-to dialogs close
     onWinClose
 }) {
     injectShellMarkup({ title, difficulties, modeToggle, extraMenuItems, hubHref, howToHtml });
+    initTheme(document.getElementById('theme-menu-btn'));
 
     const dom = {
         menuBtn: document.getElementById('menu-btn'),
@@ -328,8 +387,8 @@ export function initShell({
     function hideWinModal() { closeDialog(dom.winModal); }
     function isWinModalOpen() { return Boolean(dom.winModal?.open); }
 
-    dom.statsModal?.addEventListener('close', () => onStatsClose?.());
-    dom.howtoModal?.addEventListener('close', () => onHowToClose?.());
+    dom.statsModal?.addEventListener('close', () => restoreFocus?.());
+    dom.howtoModal?.addEventListener('close', () => restoreFocus?.());
     dom.winModal?.addEventListener('close', () => onWinClose?.());
 
     // Wire shared drawer & modal controls
@@ -341,11 +400,36 @@ export function initShell({
     });
 
     if (onReset) {
-        dom.resetMenuBtn?.addEventListener('click', () => { setSidePanelOpen(false); onReset(); });
+        dom.resetMenuBtn?.addEventListener('click', () => {
+            setSidePanelOpen(false);
+            conflictCount = 0;
+            onReset();
+            announce('Puzzle reset');
+        });
     }
     if (onNewGame) {
-        dom.newgameMenuBtn?.addEventListener('click', () => { setSidePanelOpen(false); onNewGame(); });
+        dom.newgameMenuBtn?.addEventListener('click', () => {
+            setSidePanelOpen(false);
+            conflictCount = 0;
+            onNewGame();
+            announce('New game started');
+        });
     }
+    // Difficulty tabs, mode button and the undo / hint buttons are the same in every game.
+    const diffBtns = document.querySelectorAll('.diff-btn');
+    diffBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            diffBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            conflictCount = 0;
+            onDifficultyChange?.({ label: btn.dataset.label, dataset: btn.dataset });
+            announce(`${btn.dataset.label} selected. New game started`);
+        });
+    });
+    if (onModeToggle) document.getElementById('mode-toggle')?.addEventListener('click', onModeToggle);
+    if (onUndo) document.getElementById('undo-btn')?.addEventListener('click', onUndo);
+    if (onHint) document.getElementById('hint-btn')?.addEventListener('click', onHint);
+
     dom.statsMenuBtn?.addEventListener('click', () => { setSidePanelOpen(false); showStatsModal(); });
     dom.howtoMenuBtn?.addEventListener('click', () => { setSidePanelOpen(false); showHowToModal(); });
 
@@ -378,8 +462,40 @@ export function initShell({
         return false;
     }
 
+    let modeShown = null;
+
     return {
         announce,
+        setMode: (isActive) => {
+            renderModeButton(modeToggle, isActive);
+            // Announce real changes only; the first call just paints the initial state.
+            if (modeShown !== null && modeShown !== isActive && modeToggle) {
+                const view = isActive ? (modeToggle.on ?? modeToggle.off) : modeToggle.off;
+                announce(`${view.label.replace(/:$/, '')} ${view.badge.toLowerCase()}`);
+            }
+            modeShown = isActive;
+        },
+        // Call after every board render with the names of the units that are complete ("Row 3", "Box 5").
+        // Announces only the newly completed ones; pass { silent: true } to set a baseline (new or restored game).
+        trackCompletions: (names, { silent = false } = {}) => {
+            const added = names.filter(n => !completedUnits.has(n));
+            completedUnits = new Set(names);
+            if (silent || !added.length) return;
+            const list = added.length > 1 ? `${added.slice(0, -1).join(', ')} and ${added.at(-1)}` : added[0];
+            announce(`${list} complete`);
+        },
+        // Highlight the tab whose data-label matches (used when restoring a saved puzzle).
+        setActiveDifficulty: (label) => {
+            document.querySelectorAll('.diff-btn')
+                .forEach(b => b.classList.toggle('active', b.dataset.label === label));
+        },
+        // Call after every board render with the number of conflicting cells.
+        trackConflicts: (count, message = 'Conflict: a rule is broken') => {
+            if (count > 0 && conflictCount === 0) announce(message, { assertive: true });
+            else if (count === 0 && conflictCount > 0) announce('Conflicts cleared');
+            conflictCount = count;
+        },
+        renderTimer: renderTimerDisplay,
         setSidePanelOpen,
         isSidePanelOpen,
         showStatsModal,

@@ -32,3 +32,42 @@ export function createGameStorage(storageKey, maxEntries = 50) {
 
     return { getStats, saveStat };
 }
+
+// A puzzle is only worth resuming once the player has put at least this many entries on the board.
+export const MIN_SAVED_MOVES = 3;
+
+/**
+ * One saved in-progress puzzle per game. `autosave(getSnapshot)` writes when the page is hidden or
+ * closed. getSnapshot returns:
+ *   - null to leave the slot alone (no puzzle in progress, e.g. already solved or still generating), or
+ *   - { moves, ...state }, where `moves` is how many entries the player has on the board. Fewer than
+ *     MIN_SAVED_MOVES clears the slot instead, so a barely started puzzle is never resumed over a new one.
+ */
+export function createSaveSlot(key, version = 1) {
+    function load() {
+        try {
+            const data = JSON.parse(localStorage.getItem(key));
+            return data && data.v === version ? data.state : null;
+        } catch {
+            return null;
+        }
+    }
+    function save(state) {
+        try { localStorage.setItem(key, JSON.stringify({ v: version, state })); } catch { /* storage full or blocked */ }
+    }
+    function clear() {
+        try { localStorage.removeItem(key); } catch { /* ignore */ }
+    }
+    function autosave(getSnapshot) {
+        const write = () => {
+            const snap = getSnapshot();
+            if (!snap) return;
+            const { moves, ...state } = snap;
+            if (moves >= MIN_SAVED_MOVES) save(state);
+            else clear();
+        };
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') write(); });
+        window.addEventListener('pagehide', write);
+    }
+    return { load, save, clear, autosave };
+}

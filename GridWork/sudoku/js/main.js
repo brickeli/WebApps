@@ -1,26 +1,13 @@
 // sudoku/js/main.js
-import { isValid, solveSudoku, countSolutions, evaluatePuzzleLogic } from './solver.js';
+import { isValid } from './solver.js';
+import { generatePuzzle } from './generator.js';
 import * as UI from './ui.js';
-import { initTheme } from '../../shared/js/theme.js';
-import { createGameStorage } from '../../shared/js/storage.js';
+import { createGameStorage, createSaveSlot } from '../../shared/js/storage.js';
 import { initShell } from '../../shared/js/shell.js';
 import { createGameController, createKeyboardRouter } from '../../shared/js/gameController.js';
-import { gridNavTarget } from '../../shared/js/grid.js';
-import { applySEO } from '../../shared/js/seo.js';
+import { initHead } from '../../shared/js/seo.js';
 
-applySEO({
-    siteName: 'Gridwork',
-    appName: 'Gridwork Sudoku',
-    title: 'Gridwork — Pure Logic Sudoku | Free No-Guess 9×9 Puzzle',
-    ogTitle: 'Gridwork — Pure Logic Sudoku',
-    description:
-        'Play Gridwork Sudoku, a free, responsive 9×9 web app engineered with unique-solution carving, human-technique difficulty grading, Auto Notes, and zero trial-and-error guessing.',
-    keywords:
-        'Gridwork, Sudoku, pure logic Sudoku, no-guess Sudoku, free online Sudoku, responsive Sudoku, daily logic puzzle',
-    baseUrl: 'https://brickeli.github.io/WebApps/GridWork/sudoku/',
-    ogImage: 'https://brickeli.github.io/WebApps/GridWork/shared/assets/og-sudoku.png',
-    ogImageAlt: 'Gridwork responsive 9x9 Sudoku board interface in high-contrast dark and light themes'
-});
+initHead('sudoku');
 
 const storage = createGameStorage('gridwork_sudoku_stats', 25);
 
@@ -58,6 +45,8 @@ const SUDOKU_HOW_TO = `
     </ul>
 `;
 
+const slot = createSaveSlot('gridwork_sudoku_save');
+
 const shell = initShell({
     storage,
     title: 'SUDOKU',
@@ -69,10 +58,10 @@ const shell = initShell({
         { label: 'Master', dataset: { clues: 19 } }
     ],
     modeToggle: {
-        icon: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
-        label: 'Notes Mode:',
-        badgeText: 'OFF',
-        badgeState: 'off'
+        activeClass: 'notes-active',
+        syncSelector: '.keypad',
+        off: { icon: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>', label: 'Notes Mode:', badge: 'OFF' },
+        on: { icon: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>', label: 'Notes Mode:', badge: 'ON' }
     },
     howToHtml: SUDOKU_HOW_TO,
     extraMenuItems: [{
@@ -82,6 +71,14 @@ const shell = initShell({
         badgeId: 'autonotes-status',
         badgeText: 'OFF'
     }],
+    onDifficultyChange: ({ label, dataset }) => {
+        state.currentClues = Number(dataset.clues);
+        state.currentDiffLabel = label;
+        newGame();
+    },
+    onModeToggle: toggleNotesMode,
+    onUndo: undo,
+    onHint: provideHint,
     onReset: resetPuzzle,
     onNewGame: newGame
 });
@@ -90,31 +87,18 @@ const game = createGameController({
     state,
     shell,
     storage,
-    renderTimer: UI.renderTimerUI,
+    slot,
+    renderTimer: shell.renderTimer,
     onResume: () => { if (state.selectedCell !== null) selectCell(state.selectedCell, true); }
 });
 game.bindControls();
 
-const diffBtns = document.querySelectorAll('.diff-btn');
-diffBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-        diffBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.currentClues = Number(btn.dataset.clues);
-        state.currentDiffLabel = btn.dataset.label;
-        newGame();
-    });
-});
-
-document.getElementById('mode-toggle')?.addEventListener('click', toggleNotesMode);
-
-document.getElementById('undo-btn')?.addEventListener('click', undo);
-document.getElementById('hint-btn')?.addEventListener('click', provideHint);
 document.getElementById('autonotes-menu-btn')?.addEventListener('click', toggleAutoNotes);
 
 function triggerRender() {
     UI.renderBoard(state.board, state.solution, state.givens, state.hints, state.notes, state.selectedCell);
-    UI.updateDuplicateHighlights(state.board);
+    shell.trackConflicts(UI.updateDuplicateHighlights(state.board), 'Conflict: repeated number');
+    shell.trackCompletions(UI.updateCompletedUnits(state.board));
 }
 
 function recordMove() {
@@ -136,7 +120,8 @@ function selectCell(index, moveDomFocus = false) {
 }
 
 function undo() {
-    if (!state.undoStack.length || !state.active || state.paused) return;
+    if (!state.active || state.paused) return;
+    if (!state.undoStack.length) { shell.announce('Nothing to undo'); return; }
     const prev = state.undoStack.pop();
     state.board = prev.board;
     state.notes = prev.notes;
@@ -145,12 +130,13 @@ function undo() {
 
     triggerRender();
     if (state.selectedCell !== null) UI.highlightCellPeers(state.selectedCell);
+    shell.announce('Move undone');
 }
 
 function toggleNotesMode() {
     if (state.paused) return;
     state.isNotesMode = !state.isNotesMode;
-    UI.renderNotesModeUI(state.isNotesMode);
+    shell.setMode(state.isNotesMode);
 }
 
 function toggleAutoNotes() {
@@ -233,7 +219,7 @@ function provideHint() {
                 candidates.push(i);
             }
         }
-        if (!candidates.length) return;
+        if (!candidates.length) { shell.announce('No hints available'); state.undoStack.pop(); return; }
         targetIdx = candidates[Math.floor(Math.random() * candidates.length)];
     }
 
@@ -246,11 +232,12 @@ function provideHint() {
 
     if (state.isAutoNotesEnabled) autoFillNotes();
     else triggerRender();
+    shell.announce(`Hint: row ${Math.floor(targetIdx / 9) + 1}, column ${targetIdx % 9 + 1} is ${state.solution[targetIdx]}`);
     checkWinCondition();
 }
 
 function resetPuzzle() {
-    if (!state.active || state.paused) return;
+    if (!state.solution.length) return;
     state.undoStack.length = 0;
 
     for (let i = 0; i < 81; i++) {
@@ -261,6 +248,7 @@ function resetPuzzle() {
         }
     }
     state.selectedCell = null;
+    game.start();
     if (state.isAutoNotesEnabled) autoFillNotes();
     else triggerRender();
 }
@@ -272,88 +260,76 @@ function checkWinCondition() {
     game.complete({ difficulty: state.currentDiffLabel });
 }
 
-function canSafelyRemoveClue(boardState, idx, minBoxGivens) {
-    const val = boardState[idx];
-    let digitCount = 0;
-    for (let i = 0; i < 81; i++) {
-        if (boardState[i] === val) digitCount++;
-    }
-    if (digitCount <= 1) return false;
+// --- Puzzle generation ---
+// Generation runs in a Web Worker so Expert and Master never freeze the page. If workers are not
+// available (or fail to start) the same code runs on the main thread instead.
+let worker = null;
+let workerBroken = typeof Worker === 'undefined';
+const pending = new Map();
+let requestId = 0;
+let gameTicket = 0;
+let busyTimer = null;
 
-    const startRow = Math.floor(Math.floor(idx / 9) / 3) * 3;
-    const startCol = Math.floor((idx % 9) / 3) * 3;
-    let boxGivens = 0;
-    for (let r = 0; r < 3; r++) {
-        for (let c = 0; c < 3; c++) {
-            if (boardState[(startRow + r) * 9 + (startCol + c)] !== 0) boxGivens++;
-        }
-    }
-    return boxGivens > minBoxGivens;
+function startWorker() {
+    worker = new Worker(new URL('./generator.worker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => {
+        pending.get(data.id)?.(data);
+        pending.delete(data.id);
+    };
+    worker.onerror = () => {
+        workerBroken = true;
+        const waiting = [...pending.values()];
+        pending.clear();
+        worker = null;
+        waiting.forEach(resolve => resolve(null));
+    };
 }
 
-function newGame() {
-    state.undoStack.length = 0;
+// A request for a new puzzle makes any unfinished one pointless: stop it so it cannot delay the new one.
+function cancelGeneration() {
+    if (!worker) return;
+    worker.terminate();
+    worker = null;
+    pending.clear();
+}
 
-    let minLogicTier = 1;
-    let maxLogicTier = 1;
-    if (state.currentClues <= 25) { minLogicTier = 3; maxLogicTier = 3; }
-    else if (state.currentClues <= 28) { minLogicTier = 2; maxLogicTier = 3; }
-    else if (state.currentClues <= 31) { minLogicTier = 2; maxLogicTier = 2; }
-
-    const minBoxGivens = state.currentClues <= 26 ? 1 : 2;
-    const targetRemoved = 81 - state.currentClues;
-
-    let bestPuzzle = null;
-    let bestSolution = null;
-    let bestScore = -1;
-
-    for (let attempt = 0; attempt < 35; attempt++) {
-        const candidateSolution = Array(81).fill(0);
-        solveSudoku(candidateSolution);
-        const candidateBoard = [...candidateSolution];
-
-        const cellIndices = Array.from({ length: 81 }, (_, i) => i);
-        for (let i = cellIndices.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [cellIndices[i], cellIndices[j]] = [cellIndices[j], cellIndices[i]];
+async function generate(clues) {
+    if (!workerBroken) {
+        try {
+            if (!worker) startWorker();
+            const id = ++requestId;
+            const result = await new Promise(resolve => {
+                pending.set(id, resolve);
+                worker.postMessage({ id, clues });
+            });
+            if (result) return result;
+        } catch {
+            workerBroken = true;
         }
-
-        let removed = 0;
-        let currentEval = { solvable: true, highestTierUsed: 1 };
-
-        for (const idx of cellIndices) {
-            if (removed >= targetRemoved) break;
-            if (!canSafelyRemoveClue(candidateBoard, idx, minBoxGivens)) continue;
-
-            const backup = candidateBoard[idx];
-            candidateBoard[idx] = 0;
-
-            if (countSolutions(candidateBoard, 2) === 1) {
-                const evalResult = evaluatePuzzleLogic(candidateBoard, maxLogicTier);
-                if (evalResult.solvable) {
-                    removed++;
-                    currentEval = evalResult;
-                } else {
-                    candidateBoard[idx] = backup;
-                }
-            } else {
-                candidateBoard[idx] = backup;
-            }
-        }
-
-        const meetsMinLogic = currentEval.highestTierUsed >= minLogicTier ? 100 : 0;
-        const score = meetsMinLogic + removed;
-
-        if (score > bestScore) {
-            bestScore = score;
-            bestPuzzle = candidateBoard;
-            bestSolution = candidateSolution;
-        }
-        if (meetsMinLogic > 0 && removed >= targetRemoved) break;
     }
+    return generatePuzzle(clues);
+}
 
-    state.solution = bestSolution;
-    state.board = bestPuzzle;
+async function newGame() {
+    const ticket = ++gameTicket;
+    cancelGeneration();
+    clearTimeout(busyTimer);
+    game.stop();
+    state.active = false;
+    // Only show the loading state if it takes noticeable time.
+    busyTimer = setTimeout(() => {
+        UI.setBusy(true);
+        shell.announce('Generating puzzle');
+    }, 200);
+
+    const { board, solution } = await generate(state.currentClues);
+    if (ticket !== gameTicket) return; // a newer request replaced this one
+
+    clearTimeout(busyTimer);
+    UI.setBusy(false);
+    state.undoStack.length = 0;
+    state.solution = solution;
+    state.board = board;
     state.givens = state.board.map(val => val !== 0);
     state.hints = Array(81).fill(false);
     state.notes = Array.from({ length: 81 }, () => Array(10).fill(false));
@@ -365,7 +341,6 @@ function newGame() {
 }
 
 // --- Event Wiring ---
-initTheme(document.getElementById('theme-menu-btn'));
 
 UI.dom.keypadBtns.forEach(btn => {
     btn.addEventListener('click', () => inputNumber(Number(btn.dataset.num)));
@@ -397,4 +372,36 @@ createKeyboardRouter({
 });
 
 UI.initBoardUI((idx) => selectCell(idx, false));
-newGame();
+
+function snapshotGame() {
+    if (!state.active) return null;
+    const { board, givens, solution, notes, hints, selectedCell, currentClues, currentDiffLabel, seconds, hintsUsed } = state;
+    const moves = board.filter((v, i) => v !== 0 && !givens[i]).length; // entries (and hints) the player has placed
+    return { moves, board, givens, solution, notes, hints, selectedCell, currentClues, currentDiffLabel, seconds, hintsUsed };
+}
+
+function restoreGame(saved) {
+    if (saved.board?.length !== 81 || saved.solution?.length !== 81) throw new Error('bad save');
+    Object.assign(state, {
+        board: saved.board, givens: saved.givens, solution: saved.solution,
+        notes: saved.notes, hints: saved.hints, selectedCell: saved.selectedCell,
+        currentClues: saved.currentClues, currentDiffLabel: saved.currentDiffLabel,
+        undoStack: []
+    });
+    shell.setActiveDifficulty(state.currentDiffLabel);
+    shell.trackCompletions(UI.completedUnits(state.board).map(u => u.name), { silent: true });
+    triggerRender();
+    game.resume(saved);
+}
+
+// --- Save / restore ---
+// Restored puzzles open paused; a bad or outdated save falls back to a fresh puzzle.
+const saved = slot.load();
+try {
+    if (!saved) throw new Error('no save');
+    restoreGame(saved);
+} catch {
+    slot.clear();
+    newGame();
+}
+slot.autosave(snapshotGame);

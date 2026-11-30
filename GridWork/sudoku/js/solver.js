@@ -54,26 +54,46 @@ export function solveSudoku(arr) {
     return true;
 }
 
+// Lookup tables for the bitmask solver: which row / column / box each cell is in, and bit counts.
+const ROW_OF = Int8Array.from({ length: 81 }, (_, i) => Math.floor(i / 9));
+const COL_OF = Int8Array.from({ length: 81 }, (_, i) => i % 9);
+const BOX_OF = Int8Array.from({ length: 81 }, (_, i) => Math.floor(ROW_OF[i] / 3) * 3 + Math.floor(COL_OF[i] / 3));
+const BIT_COUNT = Uint8Array.from({ length: 1024 }, (_, m) => { let n = 0; for (let x = m; x; x &= x - 1) n++; return n; });
+const ALL_DIGITS = 0x3FE; // bits 1..9
+
 // Counts valid solutions up to `limit` (default 2) to verify uniqueness.
+// Each row, column and box keeps a bitmask of the digits already used, so a cell's candidates are
+// one AND/NOT instead of a rescan of its 20 peers. Always branches on the cell with the fewest candidates.
 export function countSolutions(board, limit = 2) {
-    const arr = [...board];
+    const arr = Int8Array.from(board);
+    const rows = new Int16Array(9);
+    const cols = new Int16Array(9);
+    const boxes = new Int16Array(9);
+    for (let i = 0; i < 81; i++) {
+        if (arr[i]) {
+            const bit = 1 << arr[i];
+            rows[ROW_OF[i]] |= bit;
+            cols[COL_OF[i]] |= bit;
+            boxes[BOX_OF[i]] |= bit;
+        }
+    }
     let count = 0;
 
     function backtrack() {
-        if (count >= limit) return;
-
         let bestIdx = -1;
-        let bestCandidates = null;
+        let bestMask = 0;
+        let bestSize = 10;
 
         for (let i = 0; i < 81; i++) {
-            if (arr[i] === 0) {
-                const candidates = getValidCandidates(arr, i);
-                if (candidates.length === 0) return;
-                if (!bestCandidates || candidates.length < bestCandidates.length) {
-                    bestIdx = i;
-                    bestCandidates = candidates;
-                    if (candidates.length === 1) break;
-                }
+            if (arr[i] !== 0) continue;
+            const mask = ~(rows[ROW_OF[i]] | cols[COL_OF[i]] | boxes[BOX_OF[i]]) & ALL_DIGITS;
+            const size = BIT_COUNT[mask];
+            if (size === 0) return;
+            if (size < bestSize) {
+                bestIdx = i;
+                bestMask = mask;
+                bestSize = size;
+                if (size === 1) break;
             }
         }
 
@@ -82,9 +102,16 @@ export function countSolutions(board, limit = 2) {
             return;
         }
 
-        for (const num of bestCandidates) {
-            arr[bestIdx] = num;
+        const r = ROW_OF[bestIdx];
+        const c = COL_OF[bestIdx];
+        const b = BOX_OF[bestIdx];
+        for (let d = 1; d <= 9; d++) {
+            const bit = 1 << d;
+            if (!(bestMask & bit)) continue;
+            arr[bestIdx] = d;
+            rows[r] |= bit; cols[c] |= bit; boxes[b] |= bit;
             backtrack();
+            rows[r] &= ~bit; cols[c] &= ~bit; boxes[b] &= ~bit;
             arr[bestIdx] = 0;
             if (count >= limit) return;
         }

@@ -33,29 +33,17 @@
     background-color: var(--cell-highlight);
 }
 
-.cell.selected {
-    background-color: var(--cell-selected) !important;
-}
-
 .cell.peer-highlight {
     background-color: var(--white);
 }
 
-.cell.user-input {
-    color: var(--cell-user-text);
-}
-
-.cell.hint-cell {
-    color: var(--cell-hint-text);
-}
-
 /* Thick Cage Boundaries */
 .cell.cage-right {
-    border-right: 2.75px solid var(--border-thick);
+    border-right: 2.5px solid var(--border-thick);
 }
 
 .cell.cage-bottom {
-    border-bottom: 2.75px solid var(--border-thick);
+    border-bottom: 2.5px solid var(--border-thick);
 }
 
 /* Top-Left Cage Arithmetic Clue */
@@ -108,11 +96,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-.keypad.notes-active .keypad-btn {
-    color: var(--primary);
-    border-color: var(--primary);
 }
 
 .keypad.notes-active .keypad-btn:not([data-num="0"]) {

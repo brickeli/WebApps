@@ -31,9 +31,6 @@
 .board-row:nth-child(6) .cell { border-bottom: 2px solid var(--border-thick); }
 
 .cell.given { color: var(--cell-given-text); font-weight: 800; }
-.cell.user-input { color: var(--cell-user-text); }
-.cell.hint-cell { color: var(--cell-hint-text); }
-.cell.selected { background-color: var(--cell-selected) !important; }
 .cell.highlight { background-color: var(--white); }
 
 /* Duplicate Number Indicator */
@@ -74,11 +71,6 @@
     justify-content: center;
 }
 
-.keypad.notes-active .keypad-btn {
-    color: var(--primary);
-    border-color: var(--primary);
-}
-
 .keypad.notes-active .keypad-btn:not([data-num="0"]) {
     font-size: 0.75rem;
     font-weight: 700;
@@ -87,3 +79,7 @@
 @media (max-width: 450px) {
     .cell { font-size: 1.2rem; }
 }
+
+
+/* Shown while a new puzzle is being generated (Expert and Master can take a moment). */
+.game-board[aria-busy="true"] { opacity: 0.45; pointer-events: none; transition: opacity 0.2s; }

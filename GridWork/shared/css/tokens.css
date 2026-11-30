@@ -3,62 +3,66 @@
 /* Light Theme Tokens */
 :root {
     --main-font: 'Plus Jakarta Sans', sans-serif;
-    --bg-color: #f8fafc;
-    --text-color: #0f172a;
-    --white: #ffffff;
-    --border-color: #e2e8f0;
-    --border-thick: #0f172a;
-    --primary: #4f46e5;
-    --cell-selected: #e0e7ff;
-    --cell-highlight: #f1f5f9;
-    --error: #dc2626;
+    --bg-color: rgb(248, 250, 252);
+    --text-color: rgb(15, 23, 42);
+    --white: rgb(255, 255, 255);
+    --border-color: rgb(226, 232, 240);
+    --border-thick: rgb(15, 23, 42);
+    --primary: rgb(79, 70, 229);
+    --cell-selected: rgb(224, 231, 255);
+    --cell-highlight: rgb(241, 245, 249);
+    --error: rgb(220, 38, 38);
     --shadow-color: rgba(15, 23, 42, 0.1);
 
     /* Game-Specific Cell Accents */
-    --cell-given-text: #0f172a;
-    --cell-user-text: #2563eb;
-    --cell-hint-text: #059669;
-    --cell-filled: #0f172a;
-    --cell-hint-fill: #059669;
+    --cell-given-text: rgb(15, 23, 42);
+    --cell-user-text: rgb(37, 99, 235);
+    --cell-hint-text: rgb(5, 150, 105);
+    --cell-filled: rgb(15, 23, 42);
+    --cell-hint-fill: rgb(5, 150, 105);
+    --complete-line: rgb(5, 150, 105);
+    --complete-tint: rgba(5, 150, 105, 0.10);
 
     /* Arcade Hint Button Tokens */
-    --hint-bg-start: #e0e7ff;
-    --hint-bg-end: #c7d2fe;
-    --hint-text: #3730a3;
-    --hint-border: #818cf8;
-    --hint-hover-bg: #4f46e5;
-    --hint-hover-text: #ffffff;
+    --hint-bg-start: rgb(224, 231, 255);
+    --hint-bg-end: rgb(199, 210, 254);
+    --hint-text: rgb(55, 48, 163);
+    --hint-border: rgb(129, 140, 248);
+    --hint-hover-bg: rgb(79, 70, 229);
+    --hint-hover-text: rgb(255, 255, 255);
     --hint-shadow: rgba(79, 70, 229, 0.25);
 
 }
 
 /* Dark Theme Tokens */
 [data-theme="dark"] {
-    --bg-color: #0f172a;
-    --text-color: #f8fafc;
-    --white: #1a2333;
-    --border-color: #334155;
-    --border-thick: #94a3b8;
-    --primary: #818cf8;
-    --cell-selected: #312e81;
-    --cell-highlight: #1e293b;
-    --error: #fca5a5;
+    --bg-color: rgb(15, 23, 42);
+    --text-color: rgb(248, 250, 252);
+    --white: rgb(26, 35, 51);
+    --border-color: rgb(51, 65, 85);
+    --border-thick: rgb(148, 163, 184);
+    --primary: rgb(129, 140, 248);
+    --cell-selected: rgb(49, 46, 129);
+    --cell-highlight: rgb(30, 41, 59);
+    --error: rgb(252, 165, 165);
     --shadow-color: rgba(0, 0, 0, 0.4);
 
     /* Game-Specific Cell Accents */
-    --cell-given-text: #f8fafc;
-    --cell-user-text: #60a5fa;
-    --cell-hint-text: #34d399;
-    --cell-filled: #f8fafc;
-    --cell-hint-fill: #34d399;
+    --cell-given-text: rgb(248, 250, 252);
+    --cell-user-text: rgb(96, 165, 250);
+    --cell-hint-text: rgb(52, 211, 153);
+    --cell-filled: rgb(248, 250, 252);
+    --cell-hint-fill: rgb(52, 211, 153);
+    --complete-line: rgb(52, 211, 153);
+    --complete-tint: rgba(52, 211, 153, 0.14);
 
     /* Arcade Hint Button Tokens */
-    --hint-bg-start: #312e81;
-    --hint-bg-end: #1e1b4b;
-    --hint-text: #e0e7ff;
-    --hint-border: #6366f1;
-    --hint-hover-bg: #6366f1;
-    --hint-hover-text: #ffffff;
+    --hint-bg-start: rgb(49, 46, 129);
+    --hint-bg-end: rgb(30, 27, 75);
+    --hint-text: rgb(224, 231, 255);
+    --hint-border: rgb(99, 102, 241);
+    --hint-hover-bg: rgb(99, 102, 241);
+    --hint-hover-text: rgb(255, 255, 255);
     --hint-shadow: rgba(99, 102, 241, 0.35);
 
 }

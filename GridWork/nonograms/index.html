@@ -1,41 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1TFPF9M56R"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-
-        gtag('config', 'G-1TFPF9M56R');
-    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/svg+xml" href="../shared/assets/favicon.svg">
+    <script src="../shared/js/theme-init.js"></script>
     <title>GridWork — Pure Logic Nonograms | Free No-Guess Picross Puzzle</title>
-        <meta name="description" content="Play GridWork Nonograms, a free, responsive picture logic puzzle with line-deduction verification, Pixel Art challenges, keyboard navigation, and zero guessing." />
-        <meta name="keywords" content="GridWork, Nonograms, Picross, Griddlers, pure logic Nonograms, no-guess Nonograms, pixel art puzzle, free online Nonograms" />
-
-        <meta property="og:site_name" content="GridWork" />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://brickeli.github.io/WebApps/GridWork/nonograms/index.html" />
-        <meta property="og:title" content="GridWork — Pure Logic Nonograms" />
-        <meta property="og:description" content="No-guess Nonograms engineered with line-deduction verification, Pixel Art mode, and high-contrast dark and light themes." />
-        <meta property="og:image" content="https://brickeli.github.io/WebApps/GridWork/shared/assets/og-nonograms.png" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:image" content="https://brickeli.github.io/WebApps/GridWork/shared/assets/og-nonograms.png" />
-        <meta name="twitter:image:alt" content="GridWork responsive Nonograms grid interface in high-contrast dark and light themes" />
-    <script>
-        (function() {
-            const theme = localStorage.getItem('gridwork_theme') || localStorage.getItem('sudoku_theme');
-            if (theme === 'dark') {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
-    </script>
+    <meta name="description" content="Play GridWork Nonograms, a free, responsive logic picture puzzle engineered with line-deduction verification, keyboard navigation, and zero guessing." />
+    <meta name="keywords" content="GridWork, Nonograms, Picross, Griddlers, pure logic Nonograms, no-guess Nonograms, free online Nonograms" />
+    <link rel="canonical" href="https://brickeli.github.io/WebApps/GridWork/nonograms/" />
+    <meta property="og:site_name" content="GridWork" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://brickeli.github.io/WebApps/GridWork/nonograms/" />
+    <meta property="og:title" content="GridWork — Pure Logic Nonograms" />
+    <meta property="og:description" content="No-guess Nonograms engineered with line-deduction verification, Pixel Art mode, and high-contrast dark and light themes." />
+    <meta property="og:image" content="https://brickeli.github.io/WebApps/GridWork/shared/assets/og-nonograms.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GridWork responsive Nonograms grid interface in high-contrast dark and light themes" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GridWork — Pure Logic Nonograms" />
+    <meta name="twitter:description" content="No-guess Nonograms engineered with line-deduction verification, Pixel Art mode, and high-contrast dark and light themes." />
+    <meta name="twitter:image" content="https://brickeli.github.io/WebApps/GridWork/shared/assets/og-nonograms.png" />
+    <meta name="twitter:image:alt" content="GridWork responsive Nonograms grid interface in high-contrast dark and light themes" />
     <link rel="stylesheet" href="../shared/css/tokens.css">
     <link rel="stylesheet" href="../shared/css/base.css">
     <link rel="stylesheet" href="css/nonograms.css">
@@ -66,9 +53,7 @@
             <span id="pixel-guess-feedback" class="pixel-guess-feedback" role="status" aria-live="polite"></span>
         </form>
     </div>
-    <footer class="suite-footer">
-        <span>Built by <a href="https://hennessyshane.com/" target="_blank" rel="noopener">Brickeli</a></span>
-    </footer>
+
     <script type="module" src="js/main.js"></script>
 </body>
 </html>

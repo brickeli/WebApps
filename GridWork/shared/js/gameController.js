@@ -1,17 +1,17 @@
-// shared/js/game-controller.js
-// One implementation of the clock, pause/resume and win flow that every GridWork game shares.
-//
-// The game's own `state` object must have these fields (the controller owns their values):
-//   active (boolean), paused (boolean), seconds (number), hintsUsed (number)
+// shared/js/gameController.js
+// Game controller (clock, pause/resume, win flow) and keyboard router shared by every GridWork game.
 import { formatTime } from './storage.js';
 import { gridNavTarget } from './grid.js';
 
+// The game's own `state` object must have these fields (the controller owns their values):
+//   active (boolean), paused (boolean), seconds (number), hintsUsed (number)
 export function createGameController({
     state,
     shell,
     storage,
     renderTimer,          // (formattedTime, isPaused) => void
     onResume,             // called after a resume so the game can restore keyboard focus
+    slot,                 // optional save slot (createSaveSlot); cleared when the puzzle is solved
     now = () => performance.now(),
     winDelayMs = 120
 }) {
@@ -51,6 +51,17 @@ export function createGameController({
         intervalId = setInterval(tick, 500);
     }
 
+    /** Re-open a saved puzzle: the clock is restored and the game starts paused. */
+    function resume({ seconds = 0, hintsUsed = 0 }) {
+        stop();
+        Object.assign(state, { active: true, paused: false, seconds, hintsUsed });
+        elapsedMs = seconds * 1000;
+        runStart = now();
+        renderTimer(formatTime(seconds), false);
+        syncTimerButton();
+        intervalId = setInterval(tick, 500);
+    }
+
     function togglePause() {
         if (!state.active) return;
         state.paused = !state.paused;
@@ -79,6 +90,7 @@ export function createGameController({
         const hints = state.hintsUsed;
 
         storage.saveStat({ difficulty, hints, timeVal: state.seconds });
+        slot?.clear();
 
         setTimeout(() => {
             shell.showWinModal(
@@ -96,6 +108,7 @@ export function createGameController({
 
     return {
         start,
+        resume,
         stop,
         togglePause,
         complete,
@@ -104,10 +117,15 @@ export function createGameController({
     };
 }
 
-// One keydown handler for every GridWork game. It owns what was repeated in each game's
-// handler (Escape, text-field and dialog guards, pause, grid navigation, shortcut keys);
-// each game only declares what is specific to it.
-
+/**
+ * @param shell     the object returned by initShell
+ * @param game      the object returned by createGameController
+ * @param grid      optional { rows(), cols?(), position() -> {r,c}|null, moveTo(r, c) }
+ * @param keys      plain-key shortcuts, lowercase letter -> handler (ignored while Ctrl/Cmd/Alt is held)
+ * @param ctrlKeys  shortcuts that also work with Ctrl/Cmd held, e.g. { z: undo }
+ * @param onKey     optional (event) => true when the game handled the key itself
+ *                  (digit entry, Backspace/Delete, Space/Enter...) - it does its own preventDefault
+ */
 export function createKeyboardRouter({ shell, game, grid, keys = {}, ctrlKeys = {}, onKey }) {
     const has = (map, key) => Object.prototype.hasOwnProperty.call(map, key);
 

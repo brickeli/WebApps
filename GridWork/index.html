@@ -1,47 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1TFPF9M56R"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-1TFPF9M56R');
-    </script>
-    <link rel="icon" type="image/svg+xml" href="./shared/assets/favicon.svg">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GridWork — Pure Logic Grid Puzzle Games | Sudoku, Nonograms &amp; Hitori</title>
-        <meta name="description" content="Play GridWork, a free, responsive suite of pure-logic grid puzzle web apps including no-guess Sudoku, Hitori, and Nonograms with Pixel Art mode, keyboard navigation, and zero trial-and-error." />
-        <meta name="keywords" content="GridWork, pure logic puzzles, no-guess Sudoku, no-guess Nonograms, Picross, Hitori, grid puzzle games, free browser puzzles, responsive logic games, mobile web games" />
-
-        <meta property="og:site_name" content="GridWork" />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://brickeli.github.io/WebApps/GridWork/" />
-        <meta property="og:title" content="GridWork — Pure Logic Grid Puzzle Games" />
-        <meta property="og:description" content="A responsive suite of deterministic, zero-guessing browser puzzles—featuring unique-solution Sudoku, Hitori and line-verified Nonograms with Pixel Art challenges." />
-        <meta property="og:image" content="https://brickeli.github.io/WebApps/GridWork/shared/assets/og-gridwork.png" />
-        <meta property="og:image:width" content="1200" />
-        <meta property="og:image:height" content="630" />
-        <meta property="og:image:alt" content="GridWork pure-logic browser puzzle suite featuring Sudoku, Hitori, and Nonograms in high-contrast dark and light themes" />
-
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:title" content="GridWork — Pure Logic Grid Puzzle Games" />
-        <meta name="twitter:description" content="A responsive suite of deterministic, zero-guessing browser puzzles—featuring unique-solution Sudoku, Hitori, and line-verified Nonograms with Pixel Art challenges." />
-        <meta name="twitter:image" content="https://brickeli.github.io/WebApps/GridWork/shared/assets/og-gridwork.png" />
-        <meta name="twitter:image:alt" content="GridWork pure-logic browser puzzle suite featuring Sudoku, Hitori, and Nonograms in high-contrast dark and light themes" />
-
-    <script>
-        (function() {
-            const theme = localStorage.getItem('gridwork_theme') || localStorage.getItem('sudoku_theme');
-            if (theme === 'dark') {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
-    </script>
-
+    <link rel="icon" type="image/svg+xml" href="./shared/assets/favicon.svg">
+    <script src="./shared/js/theme-init.js"></script>
+    <title>GridWork — Pure Logic Sudoku, Nonograms, Hitori &amp; KenKen</title>
+    <meta name="description" content="A collection of free, accessible, zero-guess browser logic puzzles including 9×9 Sudoku, Nonograms, Hitori, and KenKen." />
+    <meta name="keywords" content="GridWork, logic puzzles, pure logic Sudoku, Nonograms, Picross, Hitori, KenKen, Calcudoku, free browser games, accessible web apps" />
+    <link rel="canonical" href="https://brickeli.github.io/WebApps/GridWork/" />
+    <meta property="og:site_name" content="GridWork" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://brickeli.github.io/WebApps/GridWork/" />
+    <meta property="og:title" content="GridWork — Pure Logic Puzzle Suite" />
+    <meta property="og:description" content="A collection of free, accessible, zero-guess browser logic puzzles including 9×9 Sudoku, Nonograms, Hitori, and KenKen." />
+    <meta property="og:image" content="https://brickeli.github.io/WebApps/GridWork/shared/assets/og-gridwork.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GridWork pure logic puzzle hub featuring Sudoku, Nonograms, Hitori, and KenKen" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GridWork — Pure Logic Puzzle Suite" />
+    <meta name="twitter:description" content="A collection of free, accessible, zero-guess browser logic puzzles including 9×9 Sudoku, Nonograms, Hitori, and KenKen." />
+    <meta name="twitter:image" content="https://brickeli.github.io/WebApps/GridWork/shared/assets/og-gridwork.png" />
+    <meta name="twitter:image:alt" content="GridWork pure logic puzzle hub featuring Sudoku, Nonograms, Hitori, and KenKen" />
     <link rel="stylesheet" href="./shared/css/tokens.css">
     <link rel="stylesheet" href="./shared/css/base.css">
     <link rel="stylesheet" href="./css/hub.css">
@@ -50,7 +31,7 @@
     <header class="status-bar hub-header">
         <div class="brand-stack">
             <h1>GRIDWORK</h1>
-            <span class="app-subtitle">LOGIC PUZZLE SUITE</span>
+            <span class="app-subtitle">PURE LOGIC PUZZLES</span>
         </div>
         <button id="theme-menu-btn" class="menu-trigger-btn" aria-label="Toggle color theme">
             <svg class="icon" id="theme-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>

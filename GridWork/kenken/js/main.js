@@ -1,26 +1,12 @@
 // kenken/js/main.js
 import { generateKenKenPuzzle, isCageSatisfied } from './solver.js';
 import * as UI from './ui.js';
-import { initTheme } from '../../shared/js/theme.js';
-import { createGameStorage } from '../../shared/js/storage.js';
+import { createGameStorage, createSaveSlot } from '../../shared/js/storage.js';
 import { initShell } from '../../shared/js/shell.js';
 import { createGameController, createKeyboardRouter } from '../../shared/js/gameController.js';
-import { gridNavTarget } from '../../shared/js/grid.js';
-import { applySEO } from '../../shared/js/seo.js';
+import { initHead } from '../../shared/js/seo.js';
 
-applySEO({
-    siteName: 'Gridwork',
-    appName: 'Gridwork KenKen',
-    title: 'GridWork — Pure Logic KenKen | Free No-Guess Math & Logic Grid Puzzle',
-    ogTitle: 'GridWork — Pure Logic KenKen',
-    description:
-        'Play GridWork KenKen, a free, responsive arithmetic logic puzzle engineered with unique-solution cage generation, candidate notes, keyboard navigation, and zero guessing.',
-    keywords:
-        'GridWork, KenKen, Calcudoku, Mathdoku, pure logic KenKen, no-guess KenKen, free online KenKen',
-    baseUrl: 'https://brickeli.github.io/WebApps/GridWork/kenken/',
-    ogImage: 'https://brickeli.github.io/WebApps/GridWork/shared/assets/og-kenken.png',
-    ogImageAlt: 'GridWork responsive KenKen math and logic grid interface in high-contrast dark and light themes'
-});
+initHead('kenken');
 
 const KENKEN_HOW_TO = `
     <h3>Goal</h3>
@@ -57,6 +43,8 @@ const state = {
     paused: false
 };
 
+const slot = createSaveSlot('gridwork_kenken_save');
+
 const shell = initShell({
     storage,
     title: 'KENKEN',
@@ -67,16 +55,23 @@ const shell = initShell({
         { label: 'Expert', dataset: { size: 7 } }
     ],
     modeToggle: {
-        icon: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
-        label: 'Notes Mode:',
-        badgeText: 'OFF',
-        badgeState: 'off'
+        activeClass: 'notes-active',
+        syncSelector: '.keypad',
+        off: { icon: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>', label: 'Notes Mode:', badge: 'OFF' },
+        on: { icon: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>', label: 'Notes Mode:', badge: 'ON' }
     },
     howToHtml: KENKEN_HOW_TO,
+    onDifficultyChange: ({ label, dataset }) => {
+        state.size = Number(dataset.size) || 4;
+        state.difficultyLabel = label;
+        initGame();
+    },
+    onModeToggle: toggleNotesMode,
+    onUndo: performUndo,
+    onHint: performHint,
     onReset: resetPuzzle,
     onNewGame: initGame,
-    onStatsClose: () => UI.focusCell(state.size, state.selected.r, state.selected.c),
-    onHowToClose: () => UI.focusCell(state.size, state.selected.r, state.selected.c),
+    restoreFocus: () => UI.focusCell(state.size, state.selected.r, state.selected.c),
     onWinClose: () => {
         initGame();
         UI.focusCell(state.size, 0, 0);
@@ -87,30 +82,15 @@ const game = createGameController({
     state,
     shell,
     storage,
-    renderTimer: UI.renderTimerUI,
+    slot,
+    renderTimer: shell.renderTimer,
     onResume: () => UI.focusCell(state.size, state.selected.r, state.selected.c)
 });
 game.bindControls();
 
 // Bind shell-injected controls
-const diffBtns = document.querySelectorAll('.diff-btn');
-diffBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-        diffBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.size = Number(btn.dataset.size) || 4;
-        state.difficultyLabel = btn.dataset.label;
-        initGame();
-    });
-});
-
-document.getElementById('mode-toggle')?.addEventListener('click', toggleNotesMode);
-
-document.getElementById('undo-btn')?.addEventListener('click', performUndo);
-document.getElementById('hint-btn')?.addEventListener('click', performHint);
-
 function sync() {
-    UI.syncBoardUI({
+    const { conflicts, completed } = UI.syncBoardUI({
         size: state.size,
         cages: state.cages,
         playerGrid: state.playerGrid,
@@ -118,6 +98,8 @@ function sync() {
         notes: state.notes,
         selected: state.selected
     });
+    shell.trackConflicts(conflicts, 'Conflict: repeated number in a row or column');
+    shell.trackCompletions(completed);
 }
 
 function selectCell(r, c, moveFocus = false) {
@@ -130,7 +112,7 @@ function selectCell(r, c, moveFocus = false) {
 function toggleNotesMode() {
     if (state.paused) return;
     state.isNotesMode = !state.isNotesMode;
-    UI.renderNotesModeUI(state.isNotesMode);
+    shell.setMode(state.isNotesMode);
 }
 
 function initGame() {
@@ -149,7 +131,12 @@ function initGame() {
     state.hintCells.clear();
 
     game.start();
+    renderAll();
+}
 
+function renderAll() {
+    // New or restored board: remember what is already complete so it is not announced.
+    shell.trackCompletions(UI.completedUnits(state.size, state.cages, state.playerGrid).map(u => u.name), { silent: true });
     UI.renderKeypad(state.size, state.isNotesMode, inputNumber);
     UI.renderBoard({
         size: state.size,
@@ -215,7 +202,8 @@ function inputNumber(num) {
 }
 
 function performUndo() {
-    if (!state.active || state.paused || !state.undoStack.length) return;
+    if (!state.active || state.paused) return;
+    if (!state.undoStack.length) { shell.announce('Nothing to undo'); return; }
     const prev = state.undoStack.pop();
     state.playerGrid = prev.grid;
     state.notes = prev.notes;
@@ -223,6 +211,7 @@ function performUndo() {
     state.selected = prev.selected;
     sync();
     UI.focusCell(state.size, state.selected.r, state.selected.c);
+    shell.announce('Move undone');
 }
 
 function performHint() {
@@ -236,7 +225,7 @@ function performHint() {
             }
         }
     }
-    if (!candidates.length) return;
+    if (!candidates.length) { shell.announce('No hints available'); return; }
 
     recordMove();
     const { r, c } = candidates[Math.floor(Math.random() * candidates.length)];
@@ -251,6 +240,7 @@ function performHint() {
 
     sync();
     UI.focusCell(state.size, r, c);
+    shell.announce(`Hint: row ${r + 1}, column ${c + 1} is ${val}`);
     checkWin();
 }
 
@@ -282,7 +272,6 @@ function checkWin() {
 }
 
 // --- Event Wiring ---
-initTheme(document.getElementById('theme-menu-btn'));
 
 createKeyboardRouter({
     shell,
@@ -309,4 +298,33 @@ createKeyboardRouter({
     }
 });
 
-initGame();
+function snapshotGame() {
+    if (!state.active) return null;
+    const { size, difficultyLabel, solution, cages, playerGrid, notes, selected, seconds, hintsUsed } = state;
+    const moves = playerGrid.flat().filter(Boolean).length;
+    return { moves, size, difficultyLabel, solution, cages, playerGrid, notes, selected, seconds, hintsUsed, hintCells: [...state.hintCells] };
+}
+
+function restoreGame(saved) {
+    if (!saved.cages?.length || saved.playerGrid?.length !== saved.size) throw new Error('bad save');
+    Object.assign(state, {
+        size: saved.size, difficultyLabel: saved.difficultyLabel, solution: saved.solution,
+        cages: saved.cages, playerGrid: saved.playerGrid, notes: saved.notes,
+        hintCells: new Set(saved.hintCells), selected: saved.selected, undoStack: []
+    });
+    shell.setActiveDifficulty(state.difficultyLabel);
+    renderAll();
+    game.resume(saved);
+}
+
+// --- Save / restore ---
+// Restored puzzles open paused; a bad or outdated save falls back to a fresh puzzle.
+const saved = slot.load();
+try {
+    if (!saved) throw new Error('no save');
+    restoreGame(saved);
+} catch {
+    slot.clear();
+    initGame();
+}
+slot.autosave(snapshotGame);

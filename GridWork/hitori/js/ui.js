@@ -1,16 +1,6 @@
 // hitori/js/ui.js
 export const dom = {
-    boardEl: document.getElementById('board'),
-    diffBtns: document.querySelectorAll('.diff-btn'),
-    timerBtn: document.getElementById('timer-btn'),
-    timerDisplay: document.getElementById('timer-text'),
-    pauseOverlay: document.getElementById('pause-overlay'),
-    modeToggleBtn: document.getElementById('mode-toggle'),
-    modeIcon: document.getElementById('mode-icon'),
-    modeLabel: document.getElementById('mode-label'),
-    modeBadge: document.getElementById('mode-badge'),
-    undoBtn: document.getElementById('undo-btn'),
-    hintBtn: document.getElementById('hint-btn')
+    boardEl: document.getElementById('board')
 };
 
 import { createGrid } from '../../shared/js/grid.js';
@@ -18,58 +8,6 @@ import { createGrid } from '../../shared/js/grid.js';
 let grid = null;
 
 const STATE_WORDS = ['unmarked', 'shaded', 'circled'];
-
-const MODE_CONFIG = {
-    false: {
-        icon: '<rect x="4" y="4" width="16" height="16" rx="2" fill="#4f46e5" stroke="none"/>',
-        label: 'Shade Mode:'
-    },
-    true: {
-        icon: '<circle cx="12" cy="12" r="8" />',
-        label: 'Circle Mode:'
-    }
-};
-
-export function setActiveDifficultyBtn(activeBtn) {
-    dom.diffBtns.forEach(btn => btn.classList.remove('active'));
-    activeBtn.classList.add('active');
-}
-
-export function renderTimerUI(formattedTime, isPaused) {
-    const timerDisplay = document.getElementById('timer-text');
-    const pauseOverlay = document.getElementById('pause-overlay');
-    const timerBtn = document.getElementById('timer-btn');
-
-    // While paused the board is hidden, so remove it from the tab order and accessibility tree.
-    dom.boardEl.inert = isPaused;
-
-    if (timerDisplay) timerDisplay.textContent = formattedTime;
-    if (pauseOverlay) {
-        pauseOverlay.classList.toggle('visible', isPaused);
-        pauseOverlay.classList.toggle('open', isPaused);
-        pauseOverlay.style.display = isPaused ? 'flex' : 'none';
-    }
-    timerBtn?.classList.toggle('paused', isPaused);
-}
-
-export function renderModeUI(safeMode) {
-    const modeToggleBtn = document.getElementById('mode-toggle');
-    if (!modeToggleBtn) return;
-
-    const config = MODE_CONFIG[Boolean(safeMode)];
-    const modeIcon = document.getElementById('mode-icon');
-    const modeLabel = document.getElementById('mode-label');
-    const modeBadge = document.getElementById('mode-badge');
-
-    modeToggleBtn.classList.toggle('cross-active', safeMode);
-    modeToggleBtn.setAttribute('aria-pressed', String(safeMode));
-    if (modeIcon) modeIcon.innerHTML = config.icon;
-    if (modeLabel) modeLabel.textContent = config.label;
-    if (modeBadge) {
-        modeBadge.textContent = 'ON';
-        modeBadge.className = 'user-notes toggle-status on';
-    }
-}
 
 export function renderBoard({ size, numbers, playerGrid, hintCells, onCellClick, onCellRightClick, onCellFocus }) {
     dom.boardEl.style.setProperty('--grid-size', size);
@@ -123,6 +61,7 @@ export function syncBoardUI(size, numbers, playerGrid, hintCells) {
             else cell.removeAttribute('aria-invalid');
         }
     }
+    return conflicts.size;
 }
 
 export function focusCell(size, r, c) {

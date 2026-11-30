@@ -40,35 +40,6 @@ export function renderKeypad(size, isNotesMode, onInput) {
     dom.keypadEl.appendChild(clearBtn);
 }
 
-export function renderTimerUI(timeStr, isPaused) {
-    const timerBtn = document.getElementById('timer-btn');
-    const timerText = document.getElementById('timer-text');
-    const pauseOverlay = document.getElementById('pause-overlay');
-
-    // While paused the board is hidden, so remove it from the tab order and accessibility tree.
-    dom.boardEl.inert = isPaused;
-
-    timerBtn?.classList.toggle('paused', isPaused);
-    if (pauseOverlay) {
-        pauseOverlay.classList.toggle('visible', isPaused);
-        pauseOverlay.style.display = isPaused ? 'flex' : 'none';
-    }
-    if (timerText) timerText.textContent = isPaused ? 'Resume' : timeStr;
-}
-
-export function renderNotesModeUI(isNotesMode) {
-    const notesBtn = document.getElementById('mode-toggle');
-    notesBtn?.classList.toggle('notes-active', isNotesMode);
-    notesBtn?.setAttribute('aria-pressed', String(isNotesMode));
-    dom.keypadEl?.classList.toggle('notes-active', isNotesMode);
-
-    const badge = document.getElementById('mode-badge');
-    if (badge) {
-        badge.textContent = isNotesMode ? 'ON' : 'OFF';
-        badge.className = `user-notes toggle-status ${isNotesMode ? 'on' : 'off'}`;
-    }
-}
-
 export function renderBoard({ size, cages, playerGrid, hintCells, notes, selected, onSelectCell }) {
     dom.boardEl.style.setProperty('--grid-size', size);
 
@@ -99,6 +70,47 @@ export function renderBoard({ size, cages, playerGrid, hintCells, notes, selecte
     syncBoardUI({ size, cages, playerGrid, hintCells, notes, selected, anchorMap });
 }
 
+const UNIT_CLASSES = ['row-complete', 'col-complete', 'cage-complete'];
+
+/** Rows and columns holding 1..size once each, and cages that are full and meet their target. */
+export function completedUnits(size, cages, playerGrid) {
+    const units = [];
+    const full = vals => new Set(vals).size === size && !vals.includes(0);
+    for (let i = 0; i < size; i++) {
+        if (full(playerGrid[i])) {
+            units.push({ name: `Row ${i + 1}`, cls: 'row-complete', cells: playerGrid[i].map((_, c) => ({ r: i, c })) });
+        }
+        if (full(playerGrid.map(row => row[i]))) {
+            units.push({ name: `Column ${i + 1}`, cls: 'col-complete', cells: playerGrid.map((_, r) => ({ r, c: i })) });
+        }
+    }
+    for (const cage of cages) {
+        const vals = cage.cells.map(({ r, c }) => playerGrid[r][c]);
+        if (vals.every(v => v !== 0) && isCageSatisfied(cage, vals)) {
+            const { r, c } = cage.cells[0];
+            units.push({ name: `Cage ${speakClue(cage.label)} at row ${r + 1}, column ${c + 1}`, cls: 'cage-complete', cells: cage.cells });
+        }
+    }
+    return units;
+}
+
+function applyCompletedUnits(size, units) {
+    const byCell = new Map();
+    units.forEach(u => u.cells.forEach(({ r, c }) => {
+        const key = `${r},${c}`;
+        if (!byCell.has(key)) byCell.set(key, new Set());
+        byCell.get(key).add(u.cls);
+    }));
+    for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+            const cell = grid.cellAt(r, c);
+            const on = byCell.get(`${r},${c}`);
+            UNIT_CLASSES.forEach(cls => cell?.classList.toggle(cls, Boolean(on?.has(cls))));
+        }
+    }
+}
+
+// Returns { conflicts: number of conflicting cells, completed: names of complete rows, columns and cages }.
 export function syncBoardUI({ size, cages, playerGrid, hintCells, notes, selected, anchorMap }) {
     if (!anchorMap) {
         anchorMap = new Map();
@@ -185,6 +197,9 @@ export function syncBoardUI({ size, cages, playerGrid, hintCells, notes, selecte
         const btn = dom.keypadEl.querySelector(`.keypad-btn[data-num="${n}"]`);
         btn?.classList.toggle('completed', counts[n] >= size);
     }
+    const units = completedUnits(size, cages, playerGrid);
+    applyCompletedUnits(size, units);
+    return { conflicts: conflicts.size, completed: units.map(u => u.name) };
 }
 
 function computeConflicts(size, cages, playerGrid) {

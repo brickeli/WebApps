@@ -1,26 +1,12 @@
 // nonograms/js/main.js
 import * as UI from './ui.js';
-import { initTheme } from '../../shared/js/theme.js';
-import { createGameStorage } from '../../shared/js/storage.js';
+import { createGameStorage, createSaveSlot } from '../../shared/js/storage.js';
 import { initShell } from '../../shared/js/shell.js';
 import { createGameController, createKeyboardRouter } from '../../shared/js/gameController.js';
-import { gridNavTarget } from '../../shared/js/grid.js';
-import { applySEO } from '../../shared/js/seo.js';
+import { initHead } from '../../shared/js/seo.js';
 import { getPuzzleForMode, checkPixelArtGuess } from './pixelArt.js';
 
-applySEO({
-    siteName: 'Gridwork',
-    appName: 'Gridwork Nonograms',
-    title: 'Gridwork — Pure Logic Nonograms | Free No-Guess Picross Puzzle',
-    ogTitle: 'Gridwork — Pure Logic Nonograms',
-    description:
-        'Play Gridwork Nonograms, a free, responsive logic picture puzzle engineered with line-deduction verification, keyboard navigation, and zero guessing.',
-    keywords:
-        'Gridwork, Nonograms, Picross, Griddlers, pure logic Nonograms, no-guess Nonograms, free online Nonograms',
-    baseUrl: 'https://brickeli.github.io/WebApps/GridWork/nonograms/',
-    ogImage: 'https://brickeli.github.io/WebApps/GridWork/shared/assets/og-nonograms.png',
-    ogImageAlt: 'Gridwork responsive Nonograms grid interface in high-contrast dark and light themes'
-});
+initHead('nonograms');
 
 const storage = createGameStorage('gridwork_nonogram_stats', 50);
 
@@ -64,6 +50,8 @@ const NONOGRAMS_HOW_TO = `
     </ul>
 `;
 
+const slot = createSaveSlot('gridwork_nonograms_save');
+
 const shell = initShell({
     storage,
     title: 'NONOGRAMS',
@@ -74,16 +62,23 @@ const shell = initShell({
         { label: 'Pixel', dataset: { mode: 'pixel-art', size: 10 } }
     ],
     modeToggle: {
-        icon: '<rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/>',
-        label: 'Fill Mode:',
-        badgeText: 'ON',
-        badgeState: 'on'
+        activeClass: 'cross-active',
+        off: { icon: '<rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/>', label: 'Fill Mode:', badge: 'ON' },
+        on: { icon: '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', label: 'Cross Mode:', badge: 'ON' }
     },
     howToHtml: NONOGRAMS_HOW_TO,
+    onDifficultyChange: ({ label, dataset }) => {
+        state.mode = dataset.mode || 'standard';
+        state.size = Number(dataset.size) || 10;
+        state.difficultyLabel = label;
+        initGame();
+    },
+    onModeToggle: toggleCrossMode,
+    onUndo: performUndo,
+    onHint: performHint,
     onReset: resetPuzzle,
     onNewGame: initGame,
-    onStatsClose: () => setFocus(state.focused.r, state.focused.c, true),
-    onHowToClose: () => setFocus(state.focused.r, state.focused.c, true),
+    restoreFocus: () => setFocus(state.focused.r, state.focused.c, true),
     onWinClose: () => {
         initGame();
         setFocus(0, 0, true);
@@ -94,30 +89,16 @@ const game = createGameController({
     state,
     shell,
     storage,
-    renderTimer: UI.renderTimerUI,
+    slot,
+    renderTimer: shell.renderTimer,
     onResume: () => setFocus(state.focused.r, state.focused.c, true)
 });
 game.bindControls();
 
-const diffBtns = document.querySelectorAll('.diff-btn');
-diffBtns.forEach(btn => btn.addEventListener('click', () => {
-    diffBtns.forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    state.mode = btn.dataset.mode || 'standard';
-    state.size = Number(btn.dataset.size) || 10;
-    state.difficultyLabel = btn.dataset.label;
-    initGame();
-}));
-
 function toggleCrossMode() {
     state.crossMode = !state.crossMode;
-    UI.renderModeUI(state.crossMode);
+    shell.setMode(state.crossMode);
 }
-document.getElementById('mode-toggle')?.addEventListener('click', toggleCrossMode);
-
-document.getElementById('undo-btn')?.addEventListener('click', performUndo);
-document.getElementById('hint-btn')?.addEventListener('click', performHint);
-
 function setFocus(r, c, moveDom = true) {
     const next = {
         r: Math.max(0, Math.min(state.size - 1, r)),
@@ -136,7 +117,7 @@ function syncCell(r, c) {
         r,
         c
     });
-    UI.updateClueCompletion(state.solution, state.playerGrid);
+    shell.trackCompletions(UI.updateClueCompletion(state.solution, state.playerGrid));
 }
 
 function initGame() {
@@ -157,9 +138,12 @@ function initGame() {
     });
     state.hintCells.clear();
 
-    UI.toggleGuessBar(state.mode === 'pixel-art');
     game.start();
+    renderAll();
+}
 
+function renderAll() {
+    UI.toggleGuessBar(state.mode === 'pixel-art');
     UI.renderClues(state.solution);
     UI.renderBoard({
         size: state.size,
@@ -172,7 +156,8 @@ function initGame() {
             onCellEnter: continueDrag
         }
     });
-    UI.updateClueCompletion(state.solution, state.playerGrid);
+    // New or restored board: clues that are already satisfied (empty lines) are not announced.
+    shell.trackCompletions(UI.updateClueCompletion(state.solution, state.playerGrid), { silent: true });
     setFocus(0, 0, false);
 }
 
@@ -202,11 +187,13 @@ function applyAction(r, c, newState) {
 }
 
 function performUndo() {
-    if (!state.active || state.paused || !state.undoStack.length) return;
+    if (!state.active || state.paused) return;
+    if (!state.undoStack.length) { shell.announce('Nothing to undo'); return; }
     const { r, c, prevVal } = state.undoStack.pop();
     state.playerGrid[r][c] = prevVal;
     syncCell(r, c);
     setFocus(r, c, false);
+    shell.announce('Move undone');
 }
 
 function performHint() {
@@ -222,7 +209,7 @@ function performHint() {
         }
     }
 
-    if (!candidates.length) return;
+    if (!candidates.length) { shell.announce('No hints available'); return; }
     const { r, c, target } = candidates[Math.floor(Math.random() * candidates.length)];
     state.undoStack.push({ r, c, prevVal: state.playerGrid[r][c] });
     state.playerGrid[r][c] = target;
@@ -230,6 +217,7 @@ function performHint() {
     state.hintsUsed++;
     syncCell(r, c);
     setFocus(r, c, false);
+    shell.announce(`Hint: row ${r + 1}, column ${c + 1} ${target === 1 ? 'filled' : 'crossed'}`);
     checkWin();
 }
 
@@ -324,7 +312,6 @@ UI.dom.boardEl.addEventListener('touchmove', (e) => {
 );
 
 // --- Controls & Drawer ---
-initTheme(document.getElementById('theme-menu-btn'));
 UI.dom.guessBar?.addEventListener('submit', handlePixelGuessSubmit);
 
 // --- Keyboard Navigation & Shortcuts ---
@@ -365,4 +352,34 @@ createKeyboardRouter({
     }
 });
 
-initGame();
+function snapshotGame() {
+    if (!state.active) return null;
+    const { mode, size, difficultyLabel, solution, playerGrid, pixelMeta, solvedEarly, seconds, hintsUsed } = state;
+    const moves = playerGrid.flat().filter(Boolean).length;
+    return { moves, mode, size, difficultyLabel, solution, playerGrid, pixelMeta, solvedEarly, seconds, hintsUsed, hintCells: [...state.hintCells] };
+}
+
+function restoreGame(saved) {
+    if (!saved.solution?.length || saved.playerGrid?.length !== saved.size) throw new Error('bad save');
+    Object.assign(state, {
+        mode: saved.mode, size: saved.size, difficultyLabel: saved.difficultyLabel,
+        solution: saved.solution, playerGrid: saved.playerGrid, pixelMeta: saved.pixelMeta,
+        solvedEarly: saved.solvedEarly, hintCells: new Set(saved.hintCells),
+        focused: { r: 0, c: 0 }, undoStack: []
+    });
+    shell.setActiveDifficulty(state.difficultyLabel);
+    renderAll();
+    game.resume(saved);
+}
+
+// --- Save / restore ---
+// Restored puzzles open paused; a bad or outdated save falls back to a fresh puzzle.
+const saved = slot.load();
+try {
+    if (!saved) throw new Error('no save');
+    restoreGame(saved);
+} catch {
+    slot.clear();
+    initGame();
+}
+slot.autosave(snapshotGame);

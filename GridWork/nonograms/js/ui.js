@@ -19,47 +19,6 @@ function clueLabel(kind, index, clues, isSatisfied) {
     return `${kind} ${index + 1} clues: ${clues.join(' ')}${isSatisfied ? ', complete' : ''}`;
 }
 
-export function renderModeUI(crossMode) {
-    const modeToggleBtn = document.getElementById('mode-toggle');
-    if (!modeToggleBtn) return;
-
-    const modeIcon = document.getElementById('mode-icon');
-    const modeLabel = document.getElementById('mode-label');
-    const modeBadge = document.getElementById('mode-badge');
-
-    modeToggleBtn.classList.toggle('cross-active', crossMode);
-    modeToggleBtn.setAttribute('aria-pressed', String(crossMode));
-
-    if (crossMode) {
-        if (modeIcon) modeIcon.innerHTML = '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
-        if (modeLabel) modeLabel.textContent = 'Cross Mode:';
-    } else {
-        if (modeIcon) modeIcon.innerHTML = '<rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/>';
-        if (modeLabel) modeLabel.textContent = 'Fill Mode:';
-    }
-
-    if (modeBadge) {
-        modeBadge.textContent = 'ON';
-        modeBadge.className = 'user-notes toggle-status on';
-    }
-}
-
-export function renderTimerUI(timeStr, isPaused) {
-    const timerBtn = document.getElementById('timer-btn');
-    const timerText = document.getElementById('timer-text');
-    const pauseOverlay = document.getElementById('pause-overlay');
-
-    // While paused the board is hidden, so remove it from the tab order and accessibility tree.
-    dom.boardEl.inert = isPaused;
-
-    timerBtn?.classList.toggle('paused', isPaused);
-    if (pauseOverlay) {
-        pauseOverlay.classList.toggle('visible', isPaused);
-        pauseOverlay.style.display = isPaused ? 'flex' : 'none';
-    }
-    if (timerText) timerText.textContent = isPaused ? 'Paused' : timeStr;
-}
-
 export function renderClues(solution) {
     const size = solution.length;
     const mid = Math.floor(size / 2);
@@ -93,14 +52,17 @@ export function renderClues(solution) {
     }
 }
 
+// Returns the names of the clues that are currently complete ("Row 3", "Column 5").
 export function updateClueCompletion(solution, playerGrid) {
     const size = solution.length;
+    const completed = [];
 
     for (let r = 0; r < size; r++) {
         const targetClues = getClues(solution[r]);
         const target = targetClues.join(',');
         const current = getClues(playerGrid[r].map(v => (v === 1 ? 1 : 0))).join(',');
         const rowClueEl = dom.rowCluesEl.children[r];
+        if (target === current) completed.push(`Row ${r + 1}`);
         rowClueEl?.classList.toggle('clue-satisfied', target === current);
         rowClueEl?.setAttribute('aria-label', clueLabel('Row', r, targetClues, target === current));
     }
@@ -110,9 +72,11 @@ export function updateClueCompletion(solution, playerGrid) {
         const target = targetClues.join(',');
         const current = getClues(playerGrid.map(row => (row[c] === 1 ? 1 : 0))).join(',');
         const colClueEl = dom.colCluesEl.children[c];
+        if (target === current) completed.push(`Column ${c + 1}`);
         colClueEl?.classList.toggle('clue-satisfied', target === current);
         colClueEl?.setAttribute('aria-label', clueLabel('Column', c, targetClues, target === current));
     }
+    return completed;
 }
 
 export function buildCellAriaLabel(solution, playerGrid, r, c) {

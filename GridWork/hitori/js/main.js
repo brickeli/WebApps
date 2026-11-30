@@ -1,26 +1,12 @@
 // hitori/js/main.js
 import { generateHitoriPuzzle, areUnshadedConnected } from './solver.js';
 import * as UI from './ui.js';
-import { initTheme } from '../../shared/js/theme.js';
-import { createGameStorage } from '../../shared/js/storage.js';
+import { createGameStorage, createSaveSlot } from '../../shared/js/storage.js';
 import { initShell } from '../../shared/js/shell.js';
 import { createGameController, createKeyboardRouter } from '../../shared/js/gameController.js';
-import { gridNavTarget } from '../../shared/js/grid.js';
-import { applySEO } from '../../shared/js/seo.js';
+import { initHead } from '../../shared/js/seo.js';
 
-applySEO({
-    siteName: 'Gridwork',
-    appName: 'Gridwork Hitori',
-    title: 'Gridwork — Pure Logic Hitori | Free No-Guess Number Shading Puzzle',
-    ogTitle: 'Gridwork — Pure Logic Hitori',
-    description:
-        'Play Gridwork Hitori, a free, responsive logic puzzle engineered with connectivity-verified generation, keyboard navigation, and zero trial-and-error guessing.',
-    keywords:
-        'Gridwork, Hitori, pure logic Hitori, no-guess Hitori, free online Hitori, responsive logic puzzle',
-    baseUrl: 'https://brickeli.github.io/WebApps/GridWork/hitori/',
-    ogImage: 'https://brickeli.github.io/WebApps/GridWork/shared/assets/og-hitori.png',
-    ogImageAlt: 'Gridwork responsive Hitori grid interface in high-contrast dark and light themes'
-});
+initHead('hitori');
 
 const HITORI_HOW_TO = `
     <h3>Goal</h3>
@@ -56,6 +42,8 @@ const state = {
     paused: false
 };
 
+const slot = createSaveSlot('gridwork_hitori_save');
+
 const shell = initShell({
     storage,
     title: 'HITORI',
@@ -66,16 +54,22 @@ const shell = initShell({
         { label: 'Expert', dataset: { size: 9 } }
     ],
     modeToggle: {
-        icon: '<rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor" stroke="none"/>',
-        label: 'Shade Mode:',
-        badgeText: 'ON',
-        badgeState: 'on'
+        activeClass: 'cross-active',
+        off: { icon: '<rect x="4" y="4" width="16" height="16" rx="2" fill="#4f46e5" stroke="none"/>', label: 'Shade Mode:', badge: 'ON' },
+        on: { icon: '<circle cx="12" cy="12" r="8" />', label: 'Circle Mode:', badge: 'ON' }
     },
     howToHtml: HITORI_HOW_TO,
+    onDifficultyChange: ({ label, dataset }) => {
+        state.size = Number(dataset.size) || 5;
+        state.difficultyLabel = label;
+        initGame();
+    },
+    onModeToggle: toggleSafeMode,
+    onUndo: performUndo,
+    onHint: performHint,
     onReset: resetPuzzle,
     onNewGame: initGame,
-    onStatsClose: () => UI.focusCell(state.size, state.focused.r, state.focused.c),
-    onHowToClose: () => UI.focusCell(state.size, state.focused.r, state.focused.c),
+    restoreFocus: () => UI.focusCell(state.size, state.focused.r, state.focused.c),
     onWinClose: () => {
         initGame();
         UI.focusCell(state.size, 0, 0);
@@ -86,34 +80,19 @@ const game = createGameController({
     state,
     shell,
     storage,
-    renderTimer: UI.renderTimerUI,
+    slot,
+    renderTimer: shell.renderTimer,
     onResume: () => UI.focusCell(state.size, state.focused.r, state.focused.c)
 });
 game.bindControls();
 
 // Bind controls after initShell injects them
-const diffBtns = document.querySelectorAll('.diff-btn');
-diffBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-        diffBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        state.size = Number(btn.dataset.size) || 5;
-        state.difficultyLabel = btn.dataset.label;
-        initGame();
-    });
-});
-
 function toggleSafeMode() {
     state.safeMode = !state.safeMode;
-    UI.renderModeUI(state.safeMode);
+    shell.setMode(state.safeMode);
 }
-document.getElementById('mode-toggle')?.addEventListener('click', toggleSafeMode);
-
-document.getElementById('undo-btn')?.addEventListener('click', performUndo);
-document.getElementById('hint-btn')?.addEventListener('click', performHint);
-
 function sync() {
-    UI.syncBoardUI(state.size, state.numbers, state.playerGrid, state.hintCells);
+    shell.trackConflicts(UI.syncBoardUI(state.size, state.numbers, state.playerGrid, state.hintCells), 'Conflict: a rule is broken');
 }
 
 function initGame() {
@@ -129,7 +108,10 @@ function initGame() {
     state.hintCells.clear();
 
     game.start();
+    renderAll();
+}
 
+function renderAll() {
     UI.renderBoard({
         size: state.size,
         numbers: state.numbers,
@@ -174,11 +156,13 @@ function handleCellSecondaryClick(r, c) {
 }
 
 function performUndo() {
-    if (!state.active || state.paused || !state.undoStack.length) return;
+    if (!state.active || state.paused) return;
+    if (!state.undoStack.length) { shell.announce('Nothing to undo'); return; }
     const { r, c, prevVal } = state.undoStack.pop();
     state.playerGrid[r][c] = prevVal;
     sync();
     UI.focusCell(state.size, r, c);
+    shell.announce('Move undone');
 }
 
 function performHint() {
@@ -193,7 +177,7 @@ function performHint() {
             }
         }
     }
-    if (!candidates.length) return;
+    if (!candidates.length) { shell.announce('No hints available'); return; }
 
     const { r, c, target } = candidates[Math.floor(Math.random() * candidates.length)];
     state.undoStack.push({ r, c, prevVal: state.playerGrid[r][c] });
@@ -202,6 +186,7 @@ function performHint() {
     state.hintsUsed++;
     sync();
     UI.focusCell(state.size, r, c);
+    shell.announce(`Hint: row ${r + 1}, column ${c + 1} ${target === 1 ? 'shaded' : 'circled'}`);
     checkWin();
 }
 
@@ -243,7 +228,6 @@ function checkWin() {
 }
 
 // --- Event Wiring ---
-initTheme(document.getElementById('theme-menu-btn'));
 
 const toggleCell = (target) => () => {
     const { r, c } = state.focused;
@@ -271,4 +255,33 @@ createKeyboardRouter({
     }
 });
 
-initGame();
+function snapshotGame() {
+    if (!state.active) return null;
+    const { size, difficultyLabel, numbers, solution, playerGrid, seconds, hintsUsed } = state;
+    const moves = playerGrid.flat().filter(Boolean).length;
+    return { moves, size, difficultyLabel, numbers, solution, playerGrid, seconds, hintsUsed, hintCells: [...state.hintCells] };
+}
+
+function restoreGame(saved) {
+    if (!saved.numbers?.length || saved.playerGrid?.length !== saved.size) throw new Error('bad save');
+    Object.assign(state, {
+        size: saved.size, difficultyLabel: saved.difficultyLabel, numbers: saved.numbers,
+        solution: saved.solution, playerGrid: saved.playerGrid,
+        hintCells: new Set(saved.hintCells), focused: { r: 0, c: 0 }, undoStack: []
+    });
+    shell.setActiveDifficulty(state.difficultyLabel);
+    renderAll();
+    game.resume(saved);
+}
+
+// --- Save / restore ---
+// Restored puzzles open paused; a bad or outdated save falls back to a fresh puzzle.
+const saved = slot.load();
+try {
+    if (!saved) throw new Error('no save');
+    restoreGame(saved);
+} catch {
+    slot.clear();
+    initGame();
+}
+slot.autosave(snapshotGame);

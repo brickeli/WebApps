@@ -1,7 +1,6 @@
 // sudoku/js/ui.js
 export const dom = {
     boardEl: document.getElementById('board'),
-    keypad: document.querySelector('.keypad'),
     keypadBtns: document.querySelectorAll('.keypad-btn[data-num]')
 };
 
@@ -28,39 +27,6 @@ export function initBoardUI(onSelectCell) {
 
 export function focusCell(index) {
     cells[index]?.focus();
-}
-
-export function renderTimerUI(timeStr, isPaused) {
-    const timerBtn = document.getElementById('timer-btn');
-    const timerText = document.getElementById('timer-text');
-    const pauseOverlay = document.getElementById('pause-overlay');
-
-    // While paused the board is hidden, so take it out of the tab order and accessibility tree.
-    dom.boardEl.inert = isPaused;
-
-    timerBtn?.classList.toggle('paused', isPaused);
-    if (pauseOverlay) {
-        pauseOverlay.classList.toggle('visible', isPaused);
-        pauseOverlay.style.display = isPaused ? 'flex' : 'none';
-    }
-    if (timerText) {
-        timerText.textContent = isPaused ? 'Resume' : timeStr;
-    } else if (timerBtn) {
-        timerBtn.textContent = isPaused ? 'Resume' : timeStr;
-    }
-}
-
-export function renderNotesModeUI(isNotesMode) {
-    const notesBtn = document.getElementById('mode-toggle');
-    notesBtn?.classList.toggle('notes-active', isNotesMode);
-    notesBtn?.setAttribute('aria-pressed', String(isNotesMode));
-    dom.keypad?.classList.toggle('notes-active', isNotesMode);
-
-    const badge = document.getElementById('mode-badge');
-    if (badge) {
-        badge.textContent = isNotesMode ? 'ON' : 'OFF';
-        badge.className = `user-notes toggle-status ${isNotesMode ? 'on' : 'off'}`;
-    }
 }
 
 export function updateAutoNotesMenuLabel(isEnabled) {
@@ -128,6 +94,38 @@ export function updateDuplicateHighlights(boardState) {
             }
         }
     }
+    return cells.filter(cell => cell.classList.contains('duplicate')).length;
+}
+
+const UNIT_CLASSES = ['row-complete', 'col-complete', 'box-complete'];
+
+/** Rows, columns and boxes that are full with 1-9 exactly once: [{ name, cls, idxs }]. */
+export function completedUnits(board) {
+    const units = [];
+    const check = (name, cls, idxs) => {
+        const seen = new Set(idxs.map(i => board[i]));
+        if (seen.size === 9 && !seen.has(0)) units.push({ name, cls, idxs });
+    };
+    for (let n = 0; n < 9; n++) {
+        check(`Row ${n + 1}`, 'row-complete', Array.from({ length: 9 }, (_, k) => n * 9 + k));
+        check(`Column ${n + 1}`, 'col-complete', Array.from({ length: 9 }, (_, k) => k * 9 + n));
+        const base = Math.floor(n / 3) * 27 + (n % 3) * 3;
+        check(`Box ${n + 1}`, 'box-complete', Array.from({ length: 9 }, (_, k) => base + Math.floor(k / 3) * 9 + (k % 3)));
+    }
+    return units;
+}
+
+/** Sets the row-/col-/box-complete classes on the cells and returns the complete unit names. */
+export function updateCompletedUnits(board) {
+    cells.forEach(cell => cell.classList.remove(...UNIT_CLASSES));
+    const units = completedUnits(board);
+    units.forEach(u => u.idxs.forEach(i => cells[i].classList.add(u.cls)));
+    return units.map(u => u.name);
+}
+
+/** Marks the board as busy while a puzzle is being generated. */
+export function setBusy(isBusy) {
+    dom.boardEl.setAttribute('aria-busy', String(isBusy));
 }
 
 export function renderBoard(board, solution, givens, hints, notes, selectedCell) {
