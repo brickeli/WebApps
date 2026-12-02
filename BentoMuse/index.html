@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect x='3' y='3' width='8' height='18' rx='2' fill='%232563eb'/><rect x='13' y='3' width='8' height='8' rx='2' fill='%2316a34a'/><rect x='13' y='13' width='8' height='8' rx='2' fill='%23d97706'/></svg>" />
+  <title>Inspiration Generator — Bento Moodboard</title>
+  <!-- Flicker-free theme boot -->
+  <script>
+    (function () {
+      const saved = localStorage.getItem('inspo-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#moodboard">Skip to moodboard</a>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="icon logo" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x='3' y='3' width='8' height='18' rx='2' fill='%232563eb'/><rect x='13' y='3' width='8' height='8' rx='2' fill='%2316a34a'/><rect x='13' y='13' width='8' height='8' rx='2' fill='%23d97706'/>
+        </svg>
+        <h1>Bento Muse</h1>
+      </div>
+
+      <div class="header-actions">
+        <button id="savedBtn" class="icon-btn saved-trigger" type="button" aria-label="Open saved inspiration" aria-haspopup="dialog" aria-expanded="false" aria-controls="savedDrawer">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18l-6-3.5L6 22V4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+          <span id="savedCount" class="saved-count">0</span>
+        </button>
+
+        <button id="helpBtn" class="icon-btn" type="button" aria-label="How to use Bento Muse" aria-haspopup="dialog" aria-expanded="false" aria-controls="helpModal">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M9.5 9a2.5 2.5 0 0 1 4.7 1.1c0 1.7-2.2 2.2-2.2 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="12" cy="17.5" r="1" fill="currentColor"/>
+          </svg>
+        </button>
+
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Toggle color theme">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Control Deck -->
+    <section class="control-deck" aria-label="Inspiration controls">
+      <form id="generatorForm" class="query-bar">
+        <div class="field">
+          <label for="topicInput">Topic</label>
+          <div class="input-with-action">
+            <input
+              id="topicInput"
+              name="topic"
+              type="text"
+              placeholder="e.g. Mycology, Synthwave, Botany..."
+              required
+            />
+            <button
+              type="button"
+              id="randomSeedBtn"
+              class="input-action-btn"
+              aria-label="Random topic and feeling"
+              title="Random topic & feeling"
+            >
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+                <circle cx="9" cy="9" r="1.2" fill="currentColor"/>
+                <circle cx="15" cy="9" r="1.2" fill="currentColor"/>
+                <circle cx="12" cy="12" r="1.2" fill="currentColor"/>
+                <circle cx="9" cy="15" r="1.2" fill="currentColor"/>
+                <circle cx="15" cy="15" r="1.2" fill="currentColor"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="feelingSelect">Feeling</label>
+          <select id="feelingSelect" name="feeling">
+            <option value="grounded">Grounded</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-primary">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8M21 3v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Inspire Me</span>
+        </button>
+      </form>
+
+      <!-- Media Channel Filter Pills -->
+      <div class="utility-actions">
+        <div class="filter-bar" role="group" aria-label="Active media channels">
+          <button type="button" class="pill" data-type="photo" aria-pressed="true">Photos</button>
+          <button type="button" class="pill" data-type="gif" aria-pressed="true">GIFs</button>
+          <button type="button" class="pill" data-type="quote" aria-pressed="true">Quotes</button>
+          <button type="button" class="pill" data-type="article" aria-pressed="true">Articles</button>
+          <button type="button" class="pill" data-type="video" aria-pressed="true">Video</button>
+        </div>
+        <button type="button" id="exportPngBtn" class="btn btn-secondary" aria-label="Export moodboard as PNG image">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Export PNG</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Bento Moodboard Grid (Sample Cards Included for Preview) -->
+    <section id="moodboard" class="bento-grid" aria-live="polite" aria-label="Generated moodboard"></section>
+    <div id="boardLoadingPlaceholder" class="board-loading-placeholder" role="status" aria-live="polite" aria-label="Generating inspiration board" hidden >
+      <div class="bento-loader-stage" aria-hidden="true">
+        <svg class="bento-loader-svg" viewBox="0 0 84 60" width="84" height="60" fill="none">
+          <rect x="2" y="2" width="80" height="56" rx="10" stroke="currentColor" stroke-opacity="0.22" stroke-width="2" />
+          <rect class="bento-piece bento-piece--1" x="8" y="8" width="32" height="44" rx="6" fill="currentColor" />
+          <rect class="bento-piece bento-piece--2" x="45" y="8" width="31" height="20" rx="6" fill="currentColor" />
+          <rect class="bento-piece bento-piece--3" x="45" y="33" width="13.5" height="19" rx="5" fill="currentColor" />
+          <rect class="bento-piece bento-piece--4" x="62.5" y="33" width="13.5" height="19" rx="5" fill="currentColor" />
+        </svg>
+      </div>
+      <p id="boardLoadingStageText" class="board-loading-stage">Generating Mood</p>
+      <p class="board-loading-sub">Curating visual &amp; editorial pieces…</p>
+    </div>
+
+
+  </main>
+  <aside id="savedDrawer" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="savedDrawerTitle" hidden>
+      <div class="drawer-panel">
+        <div class="drawer-header">
+          <div>
+            <h2 id="savedDrawerTitle">Saved Inspiration</h2>
+            <p class="drawer-subtitle">Bookmarked items stored locally in your browser</p>
+          </div>
+          <button id="closeSavedBtn" class="icon-btn" type="button" aria-label="Close saved drawer">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div id="savedFilterTabs" class="drawer-tabs" role="tablist" aria-label="Filter saved items by type">
+          <button type="button" class="drawer-tab" role="tab" aria-selected="true" data-saved-filter="all">All</button>
+          <button type="button" class="drawer-tab" role="tab" aria-selected="false" data-saved-filter="photo">Photos</button>
+          <button type="button" class="drawer-tab" role="tab" aria-selected="false" data-saved-filter="gif">GIFs</button>
+          <button type="button" class="drawer-tab" role="tab" aria-selected="false" data-saved-filter="quote">Quotes</button>
+          <button type="button" class="drawer-tab" role="tab" aria-selected="false" data-saved-filter="article">Articles</button>
+          <button type="button" class="drawer-tab" role="tab" aria-selected="false" data-saved-filter="video">Videos</button>
+          <button type="button" class="drawer-tab" role="tab" aria-selected="false" data-saved-filter="swatch">Swatches</button>
+        </div>
+
+        <div id="savedDrawerList" class="drawer-list" aria-live="polite"></div>
+      </div>
+    </aside>
+
+    <div id="helpModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle" hidden>
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 id="helpModalTitle">How to Use Bento Muse</h2>
+          <button id="closeHelpBtn" class="icon-btn" type="button" aria-label="Close help dialog">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body">
+          <section>
+            <h3>Topic + Feeling Combinator</h3>
+            <p>Enter any subject in <strong>Topic</strong> and pick a <strong>Feeling</strong>. Each feeling expands into visual and thematic search modifiers under the hood so every <strong>Inspire Me</strong> click surfaces fresh angles without passing raw emotion words literally.</p>
+          </section>
+
+          <section>
+            <h3>Media Channels &amp; Zero-Gap Bento Grid</h3>
+            <p>Toggle <strong>Photos</strong>, <strong>GIFs</strong>, <strong>Quotes</strong>, <strong>Articles</strong>, and <strong>Video</strong> pills to customize your board (at least one channel stays active). Cards automatically adapt to pre-solved 3-column Bento templates so the grid packs cleanly without leftover gaps.</p>
+          </section>
+
+          <section>
+            <h3>Pinning, Shuffling &amp; Swatches</h3>
+            <ul class="help-list">
+              <li><strong>Pin cards:</strong> Click the pin icon on any card to lock it in <code>localStorage</code>. Future <strong>Inspire Me</strong> runs refresh unpinned slots while keeping your pinned favorites.</li>
+              <li><strong>Save cards:</strong> Click the bookmark icon on any card to lock it in <code>localStorage</code> where it will save into your bookmark drawer.</li>
+              <li><strong>Copy RGB swatches:</strong> Click a color swatch on photo cards to copy its <code>rgb(...)</code> token to your clipboard.</li>
+              <li><strong>Light / Dark theme:</strong> Switch themes anytime using the sun/moon toggle next to this button.</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
