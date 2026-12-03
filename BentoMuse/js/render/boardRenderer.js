@@ -7,6 +7,9 @@ import {
 } from '../layout/bentoGrid.js';
 import { createCardElement } from './cardRenderer.js';
 
+// Column count the board was last solved for; used to detect breakpoint changes.
+let renderedColumns = null;
+
 function getActiveGridColumns() {
   if (typeof window === 'undefined') return 3;
   if (window.innerWidth <= 640) return 1;
@@ -16,6 +19,8 @@ function getActiveGridColumns() {
 
 export function renderBoard({ preserveLayout = false, lockedSlots = new Map() } = {}) {
   if (!els.moodboard) return;
+  const columns = getActiveGridColumns();
+  renderedColumns = columns;
   const previousSlots = preserveLayout ? captureCurrentSlotMap().slotById : null;
 
   const filtered = state.cards.filter(
@@ -52,7 +57,10 @@ export function renderBoard({ preserveLayout = false, lockedSlots = new Map() } 
 
   const slotUnits = disperseUnits(standardCards, swatchUnits);
 
-  const assignedUnits = preserveLayout
+  // Both paths go through the solver so the finished board is always gapless.
+  // When preserving, each unit's remembered slot is a preference the solver
+  // keeps unless it has to change it (new swatches, a new column count, ...).
+  const seededUnits = preserveLayout
     ? slotUnits.map((unit) => {
         if (unit.type === 'swatch-pair') {
           const matchedSlot =
@@ -72,7 +80,12 @@ export function renderBoard({ preserveLayout = false, lockedSlots = new Map() } 
             'compact'
         };
       })
-    : solveBoardLayout(slotUnits, { columns: getActiveGridColumns() });
+    : slotUnits;
+
+  const assignedUnits = solveBoardLayout(seededUnits, {
+    columns,
+    sticky: preserveLayout
+  });
 
   const renderCard = (card) =>
     createCardElement(card, {
@@ -94,4 +107,21 @@ export function renderBoard({ preserveLayout = false, lockedSlots = new Map() } 
   });
 
   els.moodboard.appendChild(fragment);
+}
+
+/**
+ * Re-solves the board when the CSS grid switches between 3, 2 and 1 columns.
+ * The layout is solved for a specific column count, so it has to be redone
+ * when the breakpoint changes or the last row ends up ragged.
+ */
+export function watchGridColumns() {
+  if (typeof window === 'undefined') return;
+  let timer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (renderedColumns === null || getActiveGridColumns() === renderedColumns) return;
+      if (state.cards.length) renderBoard({ preserveLayout: true });
+    }, 150);
+  });
 }

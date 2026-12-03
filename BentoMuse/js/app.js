@@ -10,7 +10,7 @@ import {
 import { setLoading } from './utils/dom.js';
 import { applyMoodBaseline, buildSwatchCard } from './utils/color.js';
 import { remixBoard, assignAdaptiveSlots } from './layout/bentoGrid.js';
-import { renderBoard } from './render/boardRenderer.js';
+import { renderBoard, watchGridColumns } from './render/boardRenderer.js';
 import { initBoardInteractions } from './ui/boardEvents.js';
 import { initSavedDrawer } from './ui/savedDrawer.js';
 import { initTheme, initHelpModal } from './ui/modals.js';
@@ -117,6 +117,7 @@ function init() {
   initTheme();
   initFilters();
   initBoardInteractions();
+  watchGridColumns();
   initHelpModal();
   initSavedDrawer();
 

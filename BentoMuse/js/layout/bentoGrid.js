@@ -2,6 +2,7 @@ import { els } from '../state/store.js';
 
 export const SLOT_CLASSES = {
   hero: 'span-col-2 span-row-2',
+  full: 'span-col-3',
   wide: 'span-col-2',
   tall: 'span-row-2',
   compact: ''
@@ -22,6 +23,7 @@ export const SLOT_FOOTPRINT = {
   wide: { cols: 2, rows: 1 },
   tall: { cols: 1, rows: 2 },
   hero: { cols: 2, rows: 2 },
+  full: { cols: 3, rows: 1 },
   swatch: { cols: 1, rows: 1 },
   'swatch-pair': { cols: 1, rows: 1 }
 };
@@ -182,244 +184,228 @@ export function assignAdaptiveSlots(units) {
   return assigned;
 }
 
-function simulatePlacement(units, columns = 3) {
-  const occupied = new Set();
-  const key = (r, c) => `${r},${c}`;
-  const placements = [];
-  let maxRow = 0;
+/* ------------------------------------------------------------------ *
+ * Gapless layout solver
+ *
+ * A board is gapless when, after CSS `grid-auto-flow: dense` has placed
+ * every card, the occupied cells form a perfect rectangle. Instead of
+ * picking slots heuristically and patching the last row afterwards, we
+ * search for slot assignments that satisfy that condition outright, using
+ * the same placement rule the browser uses.
+ * ------------------------------------------------------------------ */
 
+function footprintFor(slot, columns) {
+  const { cols, rows } = SLOT_FOOTPRINT[slot] || SLOT_FOOTPRINT.compact;
+  return { w: Math.min(cols, columns), h: Math.max(1, rows) };
+}
+
+const popcount = (n) => {
+  let c = 0;
+  for (; n; n &= n - 1) c++;
+  return c;
+};
+
+/** Mirrors `grid-auto-flow: dense`: first free spot in row-major order. */
+function placeDense(rows, w, h, columns) {
+  const next = rows.slice();
+  const runMask = (1 << w) - 1;
+  for (let r = 0; ; r++) {
+    for (let c = 0; c <= columns - w; c++) {
+      const mask = runMask << c;
+      let fits = true;
+      for (let dr = 0; dr < h && fits; dr++) {
+        if (((next[r + dr] || 0) & mask) !== 0) fits = false;
+      }
+      if (!fits) continue;
+      for (let dr = 0; dr < h; dr++) next[r + dr] = (next[r + dr] || 0) | mask;
+      return next;
+    }
+  }
+}
+
+/** True when the placed units leave no empty cell anywhere in the board. */
+export function isGapless(units, columns = 3) {
+  if (!units.length) return true;
+  const full = (1 << columns) - 1;
+  let rows = [];
   for (const unit of units) {
-    const slot = unit.slot || 'compact';
-    const { cols, rows } = SLOT_FOOTPRINT[slot] || SLOT_FOOTPRINT.compact;
-    const w = Math.min(cols, columns);
-    const h = Math.max(1, rows);
-
-    let placedAt = null;
-    for (let r = 0; r < maxRow + h + 4 && !placedAt; r++) {
-      for (let c = 0; c <= columns - w; c++) {
-        let fits = true;
-        for (let dr = 0; dr < h && fits; dr++) {
-          for (let dc = 0; dc < w && fits; dc++) {
-            if (occupied.has(key(r + dr, c + dc))) fits = false;
-          }
-        }
-        if (fits) {
-          for (let dr = 0; dr < h; dr++) {
-            for (let dc = 0; dc < w; dc++) {
-              occupied.add(key(r + dr, c + dc));
-            }
-          }
-          maxRow = Math.max(maxRow, r + h);
-          placedAt = { r, c, w, h };
-          break;
-        }
-      }
-    }
-
-    placements.push({ unit, placedAt });
+    const { w, h } = footprintFor(unit.slot || 'compact', columns);
+    rows = placeDense(rows, w, h, columns);
   }
-
-  let wastedCells = 0;
-  for (let r = 0; r < maxRow; r++) {
-    for (let c = 0; c < columns; c++) {
-      if (!occupied.has(key(r, c))) wastedCells++;
-    }
-  }
-
-  return { placements, maxRow, wastedCells };
+  return rows.every((mask) => mask === full);
 }
 
-function downgradeSlot(slot) {
-  if (slot === 'hero') return 'wide';
-  if (slot === 'wide' || slot === 'tall') return 'compact';
-  return 'compact';
+// Relative odds of trying each slot first; keeps boards mostly compact with variety.
+const SLOT_WEIGHT = { compact: 5, wide: 2, tall: 2, hero: 1.2, full: 0.4 };
+
+function strictSlots(unit, columns) {
+  if (columns <= 1) return ['compact'];
+  return ALLOWED_SLOTS[unit.type] || ['compact'];
 }
 
-function repairGridGaps(units, columns = 3) {
-  if (columns <= 1) {
-    return units.map((u) => ({ ...u, slot: 'compact' }));
-  }
-
-  let current = units.map((u) => ({ ...u }));
-  for (let pass = 0; pass < current.length * 2; pass++) {
-    const { placements, maxRow } = simulatePlacement(current, columns);
-    if (countInternalHoles(placements, maxRow, columns) === 0) break;
-
-    let stepped = false;
-    for (let i = current.length - 1; i >= 0; i--) {
-      const slot = current[i].slot || 'compact';
-      if (slot !== 'compact' && placements[i]?.placedAt) {
-        current[i] = { ...current[i], slot: downgradeSlot(slot) };
-        stepped = true;
-        break;
-      }
-    }
-    if (!stepped) break;
-  }
-
-  return current;
+function slotOptions(unit, columns, relaxed) {
+  const strict = strictSlots(unit, columns);
+  if (!relaxed) return strict;
+  // Relaxed mode lets any card stretch sideways (never taller) so a board
+  // that cannot tile with the type rules can still close its last row.
+  const extra = columns >= 3 ? ['wide', 'full'] : ['wide'];
+  return [...new Set([...strict, ...extra])];
 }
 
-function scoreGridPlacement(units, columns = 3) {
-  const { maxRow, wastedCells } = simulatePlacement(units, columns);
-  let consecutiveWide = 0;
-  let widePenalty = 0;
-  let variedSlots = 0;
-
-  for (const unit of units) {
-    const slot = unit.slot || 'compact';
-    if (slot !== 'compact') variedSlots++;
-    const { cols } = SLOT_FOOTPRINT[slot] || SLOT_FOOTPRINT.compact;
-    const w = Math.min(cols, columns);
-
-    if (w >= 2) {
-      consecutiveWide++;
-      if (consecutiveWide >= 2) widePenalty += 2;
-    } else {
-      consecutiveWide = 0;
-    }
+/** Weighted shuffle (Efraimidis-Spirakis); `preferred` is tried first when sticky. */
+function orderOptions(options, unit, columns, relaxed, sticky) {
+  const strict = new Set(strictSlots(unit, columns));
+  const keyed = options.map((slot) => {
+    let weight = SLOT_WEIGHT[slot] || 1;
+    if (!strict.has(slot)) weight *= 0.3;
+    return { slot, key: -Math.log(Math.random() || 1e-9) / weight };
+  });
+  keyed.sort((a, b) => a.key - b.key);
+  const ordered = keyed.map((k) => k.slot);
+  if (sticky && unit.slot && ordered.includes(unit.slot)) {
+    return [unit.slot, ...ordered.filter((s) => s !== unit.slot)];
   }
-
-  return {
-    wastedCells: wastedCells + widePenalty,
-    maxRow,
-    variedSlots
-  };
-}
-
-function isBetterPlacement(next, current) {
-  if (next.wastedCells !== current.wastedCells) {
-    return next.wastedCells < current.wastedCells;
-  }
-  if (next.variedSlots !== current.variedSlots) {
-    return next.variedSlots > current.variedSlots;
-  }
-  return next.maxRow < current.maxRow;
-}
-
-function getLastRowStats(units, columns = 3) {
-  const { placements, maxRow } = simulatePlacement(units, columns);
-  if (maxRow === 0) {
-    return { placements, maxRow: 0, lastRowFilled: 0, lastRowMissing: 0 };
-  }
-
-  const occupied = new Set();
-  for (const { unit, placedAt } of placements) {
-    if (!placedAt) continue;
-    for (let dr = 0; dr < placedAt.h; dr++) {
-      for (let dc = 0; dc < placedAt.w; dc++) {
-        occupied.add(`${placedAt.r + dr},${placedAt.c + dc}`);
-      }
-    }
-  }
-
-  const lastRow = maxRow - 1;
-  let lastRowFilled = 0;
-  for (let c = 0; c < columns; c++) {
-    if (occupied.has(`${lastRow},${c}`)) lastRowFilled++;
-  }
-
-  return {
-    placements,
-    maxRow,
-    lastRowFilled,
-    lastRowMissing: columns - lastRowFilled
-  };
-}
-
-function canPromoteTo(unit, targetSlot, columns) {
-  if (columns < 2) return false;
-  const allowed = ALLOWED_SLOTS[unit.type] || ['compact'];
-  if (!allowed.includes(targetSlot)) return false;
-  if (targetSlot === 'wide' && columns < 2) return false;
-  return true;
-}
-
-function countInternalHoles(placements, maxRow, columns) {
-  if (maxRow <= 1) return 0;
-  const occupied = new Set();
-  for (const { placedAt } of placements) {
-    if (!placedAt) continue;
-    for (let dr = 0; dr < placedAt.h; dr++) {
-      for (let dc = 0; dc < placedAt.w; dc++) {
-        occupied.add(`${placedAt.r + dr},${placedAt.c + dc}`);
-      }
-    }
-  }
-  let holes = 0;
-  // Check rows 0 .. maxRow - 2 for mid-grid gaps
-  for (let r = 0; r < maxRow - 1; r++) {
-    for (let c = 0; c < columns; c++) {
-      if (!occupied.has(`${r},${c}`)) holes++;
-    }
-  }
-  return holes;
+  return ordered;
 }
 
 /**
- * Promotes eligible compact cards to 'wide' (2x1) or 'tall' (1x2) until
- * total grid area fills the final row cleanly (wastedCells === 0).
+ * Depth-first search over slot choices, in unit order. Failed states are
+ * memoised on the occupancy of rows that are not yet completely filled.
+ * Returns { slots, complete } where `complete` means the search space was
+ * exhausted (so a null result is a proof that no solution exists).
  */
-export function balanceLastRow(units, columns = 3) {
-  if (units.length < 2 || columns < 2) return units;
+function searchGapless(units, columns, optionLists, budget) {
+  const n = units.length;
+  const full = (1 << columns) - 1;
 
-  let current = units.map((u) => ({ ...u }));
-
-  // Up to 2 promotion steps (handles both 1-cell and 2-cell bottom-row deficits on a 3-col grid)
-  for (let step = 0; step < columns; step++) {
-    const sim = simulatePlacement(current, columns);
-    if (sim.wastedCells === 0) break;
-
-    let bestCandidate = null;
-    let bestSim = sim;
-
-    // Try promoting each compact card (starting from the bottom of the board upward)
-    for (let i = current.length - 1; i >= 0; i--) {
-      if ((current[i].slot || 'compact') !== 'compact') continue;
-
-      for (const target of ['wide', 'tall']) {
-        if (!canPromoteTo(current[i], target, columns)) continue;
-
-        const candidate = current.map((u, idx) =>
-          idx === i ? { ...u, slot: target } : u
-        );
-        const nextSim = simulatePlacement(candidate, columns);
-        const nextHoles = countInternalHoles(nextSim.placements, nextSim.maxRow, columns);
-        const curHoles = countInternalHoles(bestSim.placements, bestSim.maxRow, columns);
-
-        // Accept if it reduces wastedCells without creating internal mid-grid holes
-        if (nextHoles <= curHoles && nextSim.wastedCells < bestSim.wastedCells) {
-          bestCandidate = candidate;
-          bestSim = nextSim;
-        }
-      }
-    }
-
-    if (!bestCandidate) break;
-    current = bestCandidate;
+  const suffixMaxArea = new Array(n + 1).fill(0);
+  for (let i = n - 1; i >= 0; i--) {
+    const best = Math.max(
+      ...optionLists[i].map((slot) => {
+        const { w, h } = footprintFor(slot, columns);
+        return w * h;
+      })
+    );
+    suffixMaxArea[i] = suffixMaxArea[i + 1] + best;
   }
 
-  return current;
+  const failed = new Set();
+  const chosen = new Array(n);
+  let nodes = 0;
+  let exhausted = false;
+
+  const dfs = (i, rows) => {
+    if (i === n) return rows.every((mask) => mask === full);
+    if (++nodes > budget) {
+      exhausted = true;
+      return false;
+    }
+
+    // Cells still empty inside the board must be fillable by what is left.
+    let free = 0;
+    for (const mask of rows) free += columns - popcount(mask);
+    if (free > suffixMaxArea[i]) return false;
+
+    let start = 0;
+    while (start < rows.length && rows[start] === full) start++;
+    const key = `${i}|${rows.slice(start).join(',')}`;
+    if (failed.has(key)) return false;
+
+    for (const slot of optionLists[i]) {
+      const { w, h } = footprintFor(slot, columns);
+      chosen[i] = slot;
+      if (dfs(i + 1, placeDense(rows, w, h, columns))) return true;
+      if (exhausted) return false;
+    }
+
+    failed.add(key);
+    return false;
+  };
+
+  const ok = dfs(0, []);
+  return { slots: ok ? chosen.slice() : null, complete: !exhausted };
 }
 
-export function solveBoardLayout(units, { columns = 3, attempts = 30 } = {}) {
-  if (!units.length) return [];
+function scoreLayout(units, slots, columns, sticky) {
+  let score = 0;
+  let consecutiveWide = 0;
+  let nonCompact = 0;
+  let heroes = 0;
 
-  const buildCandidate = (items) =>
-    balanceLastRow(repairGridGaps(assignAdaptiveSlots(items), columns), columns);
+  slots.forEach((slot, i) => {
+    const unit = units[i];
+    if (sticky && unit.slot && unit.slot !== slot) score += 100; // keep the board stable
+    if (!strictSlots(unit, columns).includes(slot)) score += 10; // bent a type rule
+    if (slot !== 'compact') nonCompact++;
+    if (slot === 'hero') heroes++;
 
-  let bestUnits = buildCandidate(units);
-  let bestScore = scoreGridPlacement(bestUnits, columns);
-
-  for (let i = 1; i < attempts; i++) {
-    const candidate = buildCandidate(shuffleArray(units));
-    const score = scoreGridPlacement(candidate, columns);
-
-    if (isBetterPlacement(score, bestScore)) {
-      bestUnits = candidate;
-      bestScore = score;
+    if (footprintFor(slot, columns).w >= 2) {
+      consecutiveWide++;
+      if (consecutiveWide >= 2) score += 3;
+    } else {
+      consecutiveWide = 0;
     }
+  });
+
+  const targetVariety = Math.round(units.length / 3);
+  score += Math.abs(nonCompact - targetVariety);
+  score += Math.max(0, heroes - 1) * 4;
+  return score;
+}
+
+/**
+ * Guaranteed fallback: every card compact, with the final card stretched
+ * sideways to close the last row. Works for any card count and column count.
+ */
+function forceGapless(units, columns) {
+  const slots = units.map(() => 'compact');
+  const leftover = units.length % columns;
+  if (leftover !== 0) {
+    const width = columns - leftover + 1; // cells the last card must cover
+    slots[slots.length - 1] = width >= 3 ? 'full' : width === 2 ? 'wide' : 'compact';
+  }
+  return units.map((u, i) => ({ ...u, slot: slots[i] }));
+}
+
+/**
+ * Assigns a slot to every unit so the finished board has no empty cells.
+ * Unit order is preserved.
+ *
+ * sticky: treat each unit's current `slot` as a preference and change as few
+ *         as possible (used when re-solving an existing board).
+ */
+export function solveBoardLayout(
+  units,
+  { columns = 3, attempts = 24, budget = 6000, sticky = false } = {}
+) {
+  if (!units.length) return [];
+  if (columns <= 1) return units.map((u) => ({ ...u, slot: 'compact' }));
+
+  for (const relaxed of [false, true]) {
+    let best = null;
+    let bestScore = Infinity;
+
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const optionLists = units.map((unit) =>
+        orderOptions(slotOptions(unit, columns, relaxed), unit, columns, relaxed, sticky)
+      );
+      const { slots, complete } = searchGapless(units, columns, optionLists, budget);
+
+      if (!slots) {
+        if (complete) break; // proven impossible under these rules
+        continue;
+      }
+
+      const score = scoreLayout(units, slots, columns, sticky);
+      if (score < bestScore) {
+        best = slots;
+        bestScore = score;
+      }
+      if (sticky && bestScore === 0) break; // nothing needed to change
+    }
+
+    if (best) return units.map((u, i) => ({ ...u, slot: best[i] }));
   }
 
-  return bestUnits;
+  return forceGapless(units, columns);
 }
