@@ -130,7 +130,9 @@ export function hydratePhotoSwatches(cardEl, imgEl, onSwatchesUpdated) {
       .join('|');
 
     if (prevIds !== nextIds && typeof onSwatchesUpdated === 'function') {
-      onSwatchesUpdated();
+      // A cached image makes this run synchronously while the board is still being
+      // built, so re-rendering right here would nest one render inside another.
+      queueMicrotask(onSwatchesUpdated);
     }
   };
 

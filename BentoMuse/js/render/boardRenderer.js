@@ -10,6 +10,10 @@ import { createCardElement } from './cardRenderer.js';
 // Column count the board was last solved for; used to detect breakpoint changes.
 let renderedColumns = null;
 
+// Incremented on every render. If a render starts while another is still
+// building (see hydratePhotoSwatches), the older one must not draw its stale result.
+let renderSeq = 0;
+
 function getActiveGridColumns() {
   if (typeof window === 'undefined') return 3;
   if (window.innerWidth <= 640) return 1;
@@ -19,6 +23,7 @@ function getActiveGridColumns() {
 
 export function renderBoard({ preserveLayout = false, lockedSlots = new Map() } = {}) {
   if (!els.moodboard) return;
+  const renderId = ++renderSeq;
   const columns = getActiveGridColumns();
   renderedColumns = columns;
   const previousSlots = preserveLayout ? captureCurrentSlotMap().slotById : null;
@@ -106,6 +111,8 @@ export function renderBoard({ preserveLayout = false, lockedSlots = new Map() } 
     }
   });
 
+  // A newer render ran while this one was building and already drew the board.
+  if (renderId !== renderSeq) return;
   els.moodboard.appendChild(fragment);
 }
 
