@@ -1,4 +1,3 @@
-import { buildQueries } from '../data/moods.js';
 import { fetchInspirationBatch } from '../api/index.js';
 import {
   API_KEYS,
@@ -23,17 +22,19 @@ export async function rerollSingleCard(cardId, triggerBtn) {
   }
 
   try {
-    const { visualQuery, textualQuery } = buildQueries(state.topic, state.feeling);
+    // Exclude everything on the board, including this card, so a reroll changes it.
+    // Rerolled cards keep their original id (pins/saves point at it), so the item
+    // actually shown is tracked in sourceId.
+    const usedIds = new Set(state.cards.map((c) => c.sourceId || c.id));
     const batch = await fetchInspirationBatch({
       topic: state.topic,
-      visualQuery,
-      textualQuery,
+      feeling: state.feeling,
       activeTypes: [existing.type],
-      keys: API_KEYS
+      keys: API_KEYS,
+      excludeIds: [...usedIds]
     });
 
-    const usedIds = new Set(state.cards.map((c) => c.id));
-    usedIds.delete(cardId);
+    usedIds.delete(existing.sourceId || cardId);
     const replacement =
       batch.find((item) => item && item.type === existing.type && !usedIds.has(item.id)) ||
       batch.find((item) => item && item.type === existing.type);
@@ -42,6 +43,7 @@ export async function rerollSingleCard(cardId, triggerBtn) {
 
     const mergedCard = {
       ...replacement,
+      sourceId: replacement.id,
       id: existing.id,
       slot: existing.slot
     };

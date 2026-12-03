@@ -32,7 +32,7 @@ export const MOOD_MAP = {
   serene: {
     label: 'Serene',
     accent: '56, 148, 158',
-    visual: ['calm water', 'zen', 'soft light', 'horizon', 'clouds', 'ripples', 'minimalism', '晨雾', 'clear sky', 'botanical'],
+    visual: ['calm water', 'zen', 'soft light', 'horizon', 'clouds', 'ripples', 'minimalism', 'morning mist', 'clear sky', 'botanical'],
     textual: ['peace', 'calm', 'harmony', 'balance', 'tranquility', 'breath', 'clarity', 'serenity', 'meditation', 'rest']
   },
   mysterious: {
@@ -86,22 +86,11 @@ export function getRandomSeed() {
   return { topic, feeling };
 }
 
-function pickModifier(list, fallback) {
-  if (!Array.isArray(list) || list.length === 0) return fallback;
-  return list[Math.floor(Math.random() * list.length)];
-}
-
-export function buildQueries(topic, feelingKey) {
-  const cleanTopic = topic.trim();
+/**
+ * Mood vocabulary for a feeling. Used to re-rank search results, not to build
+ * the search query itself.
+ */
+export function getMoodTerms(feelingKey) {
   const mood = MOOD_MAP[feelingKey] || MOOD_MAP.grounded;
-
-  const visualMod = pickModifier(mood.visual, 'minimal');
-  const textualMod = pickModifier(mood.textual, 'craft');
-
-  return {
-    visualQuery: `${cleanTopic} ${visualMod}`.trim(),
-    textualQuery: `${cleanTopic} ${textualMod}`.trim(),
-    visualMod,
-    textualMod
-  };
+  return { visual: [...mood.visual], textual: [...mood.textual] };
 }

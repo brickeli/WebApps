@@ -1,108 +1,106 @@
 import { fetchJSON, pickRandom } from './client.js';
+import {
+  gather,
+  quoted,
+  selectBest,
+  stripHTML,
+  toText,
+  uniqueStrings
+} from './relevance.js';
 
-async function searchWikimediaGifs(query, limit = 15) {
-  const cleanQuery = String(query || '').trim();
-  if (!cleanQuery) return null;
+const COMMONS_HEADERS = {
+  'Api-User-Agent': 'BentoMuse/1.0 (https://github.com; zero-backend moodboard)'
+};
 
+async function searchCommonsGifs(query, sourceWeight = 1) {
   const params = new URLSearchParams({
     action: 'query',
     format: 'json',
     origin: '*',
     generator: 'search',
     gsrnamespace: '6',
-    gsrsearch: `${cleanQuery} gif`,
-    gsrlimit: String(limit),
+    gsrsearch: `${query} gif`,
+    gsrlimit: '25',
     prop: 'imageinfo',
-    iiprop: 'url|mime',
+    iiprop: 'url|mime|extmetadata',
     iiurlwidth: '480'
   });
 
-  const data = await fetchJSON(
-    `https://commons.wikimedia.org/w/api.php?${params}`,
-    {
-      headers: {
-        'Api-User-Agent': 'BentoMuse/1.0 (https://github.com; zero-backend moodboard)'
-      }
-    }
-  );
-  const pages = Object.values(data?.query?.pages || {});
+  const data = await fetchJSON(`https://commons.wikimedia.org/w/api.php?${params}`, {
+    headers: COMMONS_HEADERS
+  });
 
-  const gifCandidates = pages
+  return Object.values(data?.query?.pages || {})
     .map((page) => {
       const info = page.imageinfo?.[0];
+      const meta = info?.extmetadata || {};
       const mediaUrl = info?.url || info?.thumburl || '';
+      const isGif = info?.mime === 'image/gif' || /\.gif(\?|$)/i.test(mediaUrl);
+      if (!mediaUrl || !isGif) return null;
       return {
         id: `wm-gif-${page.pageid}`,
         type: 'gif',
-        title: (page.title || 'Animated GIF')
-          .replace(/^File:/i, '')
-          .replace(/\.gif$/i, ''),
+        title: (page.title || 'Animated GIF').replace(/^File:/i, '').replace(/\.gif$/i, ''),
         mediaUrl,
         mime: info?.mime || '',
-        sourceUrl: `https://commons.wikimedia.org/?curid=${page.pageid}`
+        sourceUrl: `https://commons.wikimedia.org/?curid=${page.pageid}`,
+        text: stripHTML(
+          [meta.ImageDescription?.value, toText(meta.Categories?.value).replace(/\|/g, ' ')].join(' ')
+        ),
+        sourceWeight
       };
     })
-    .filter(
-      (item) =>
-        item.mediaUrl &&
-        (item.mime === 'image/gif' || /\.gif(\?|$)/i.test(item.mediaUrl))
-    );
-
-  return pickRandom(gifCandidates);
-}
-
-function getTopicFallbackWords(topic) {
-  const words = String(topic || '')
-    .trim()
-    .split(/\s+/)
     .filter(Boolean);
-
-  const firstTwo = words.slice(0, 2);
-  if (firstTwo.length === 2 && Math.random() < 0.5) {
-    return [firstTwo[1], firstTwo[0]];
-  }
-  return firstTwo;
 }
 
-export async function fetchGif(visualQuery, apiKey = '', fallbackTopic = '') {
+async function searchGiphy(query, apiKey) {
+  const params = new URLSearchParams({
+    api_key: apiKey,
+    q: query,
+    limit: '25',
+    rating: 'pg-13'
+  });
+  const { data = [] } = await fetchJSON(`https://api.giphy.com/v1/gifs/search?${params}`);
+
+  return data
+    .filter((g) => g.images?.downsized?.url || g.images?.original?.url)
+    .map((g) => ({
+      id: `giphy-${g.id}`,
+      type: 'gif',
+      title: g.title || query,
+      mediaUrl: g.images.downsized?.url || g.images.original.url,
+      sourceUrl: g.url,
+      text: stripHTML(`${g.slug || ''} ${g.username || ''}`.replace(/-/g, ' ')),
+      sourceWeight: 1.2
+    }));
+}
+
+/**
+ * GIFs are the loosest card: a topic match is best, but a GIF that matches the
+ * feeling (neon, glitch, mist...) is still on-theme, so mood-only hits are kept
+ * at a lower weight instead of falling back to a random unrelated animation.
+ */
+export async function fetchGif(ctx, apiKey = '') {
   try {
-    if (apiKey) {
-      const params = new URLSearchParams({
-        api_key: apiKey,
-        q: visualQuery,
-        limit: '12',
-        rating: 'pg-13'
-      });
-      const { data = [] } = await fetchJSON(
-        `https://api.giphy.com/v1/gifs/search?${params}`
-      );
-      const usable = data.filter(
-        (g) => g.images?.downsized?.url || g.images?.original?.url
-      );
-      const pick = pickRandom(usable);
-      if (pick) {
-        return {
-          id: `giphy-${pick.id}`,
-          type: 'gif',
-          title: pick.title || visualQuery,
-          mediaUrl: pick.images.downsized?.url || pick.images.original.url,
-          sourceUrl: pick.url
-        };
-      }
-    }
+    const moodTerm = pickRandom(ctx.mood.visual);
+    const topicQueries = uniqueStrings([
+      quoted(ctx.topic),
+      moodTerm ? `${ctx.topic} ${moodTerm}` : ''
+    ]);
 
-    const directHit =
-      (await searchWikimediaGifs(visualQuery)) ||
-      (fallbackTopic ? await searchWikimediaGifs(fallbackTopic) : null);
+    const pool = await gather([
+      ...(apiKey
+        ? [() => searchGiphy(moodTerm ? `${ctx.topic} ${moodTerm}` : ctx.topic, apiKey)]
+        : []),
+      ...topicQueries.map((q) => () => searchCommonsGifs(q)),
+      ...(moodTerm ? [() => searchCommonsGifs(moodTerm, 0.6)] : [])
+    ]);
 
-    if (directHit) return directHit;
-
-    for (const word of getTopicFallbackWords(fallbackTopic)) {
-      const wordHit = await searchWikimediaGifs(word);
-      if (wordHit) return wordHit;
-    }
-
-    return await searchWikimediaGifs('animation');
+    return await selectBest(pool, ctx, {
+      moodKey: 'visual',
+      moodWeight: 4,
+      accept: (rel) => rel.coverage >= 0.5 || rel.mood > 0
+    });
   } catch {
     return null;
   }

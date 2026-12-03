@@ -1,172 +1,137 @@
-import { fetchJSON, pickRandom, shuffleArray } from './client.js';
+import { fetchJSON, pickRandom } from './client.js';
+import { gather, quoted, selectBest, uniqueBy, uniqueStrings } from './relevance.js';
 
-function getTopicFallbackWords(topic) {
-  const words = String(topic || '')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+const WIKIQUOTE_API = 'https://en.wikiquote.org/w/api.php';
 
-  const firstTwo = words.slice(0, 2);
-  if (firstTwo.length === 2 && Math.random() < 0.5) {
-    return [firstTwo[1], firstTwo[0]];
-  }
-  return firstTwo;
-}
-
-async function searchWikiquote(searchTerm) {
-  const cleanTerm = String(searchTerm || '').trim();
-  if (!cleanTerm) return null;
-
-  const searchParams = new URLSearchParams({
+async function searchWikiquotePages(term, limit) {
+  const params = new URLSearchParams({
     action: 'query',
     format: 'json',
     origin: '*',
     list: 'search',
-    srsearch: cleanTerm,
-    srlimit: '5'
+    srsearch: term,
+    srlimit: String(limit)
   });
+  const data = await fetchJSON(`${WIKIQUOTE_API}?${params}`);
+  return (data?.query?.search || []).map((p) => ({ pageid: p.pageid, title: p.title }));
+}
 
-  const searchData = await fetchJSON(
-    `https://en.wikiquote.org/w/api.php?${searchParams}`
-  );
-  const pages = searchData?.query?.search || [];
-  if (!pages.length) return null;
+async function wikiquoteCandidates(page, sourceWeight) {
+  const params = new URLSearchParams({
+    action: 'parse',
+    format: 'json',
+    origin: '*',
+    pageid: String(page.pageid),
+    prop: 'text'
+  });
+  const data = await fetchJSON(`${WIKIQUOTE_API}?${params}`);
+  const html = data?.parse?.text?.['*'];
+  if (!html) return [];
 
-  for (const page of pages.slice(0, 2)) {
-    const parseParams = new URLSearchParams({
-      action: 'parse',
-      format: 'json',
-      origin: '*',
-      pageid: String(page.pageid),
-      prop: 'text'
-    });
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return Array.from(doc.querySelectorAll('.mw-parser-output li'))
+    .map((li) => {
+      const clone = li.cloneNode(true);
+      clone.querySelectorAll('ul, dl, table, .mw-editsection').forEach((el) => el.remove());
+      return clone.textContent.replace(/\s+/g, ' ').trim();
+    })
+    .filter((text) => text.length >= 20 && text.length <= 360 && !/^[—–~-]/.test(text))
+    .map((text) => ({
+      id: `quote-wq-${page.pageid}-${text.slice(0, 16)}`,
+      type: 'quote',
+      title: page.title,
+      content: text,
+      text,
+      mediaUrl: '',
+      sourceUrl: `https://en.wikiquote.org/?curid=${page.pageid}`,
+      attribution: page.title,
+      sourceWeight
+    }));
+}
 
-    const parseData = await fetchJSON(
-      `https://en.wikiquote.org/w/api.php?${parseParams}`
-    );
-    const html = parseData?.parse?.text?.['*'];
-    if (!html) continue;
+/**
+ * Two kinds of Wikiquote page feed the pool: pages about the topic, and one page
+ * about a word from the mood. Lines are then judged individually, so a page like
+ * "Love" only contributes lines that actually mention a mood or topic word.
+ */
+async function searchWikiquote(ctx) {
+  const moodTerm = pickRandom(ctx.mood.textual);
 
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    const items = Array.from(doc.querySelectorAll('.mw-parser-output li'))
-      .map((li) => {
-        const clone = li.cloneNode(true);
-        clone.querySelectorAll('ul, dl, table, .mw-editsection').forEach((el) => el.remove());
-        return clone.textContent.replace(/\s+/g, ' ').trim();
-      })
-      .filter(
-        (text) =>
-          text.length >= 20 &&
-          text.length <= 360 &&
-          !/^[—–~-]/.test(text)
-      );
+  const [topicResults, moodPages] = await Promise.all([
+    Promise.allSettled(
+      uniqueStrings([quoted(ctx.topic), ctx.topic]).map((q) => searchWikiquotePages(q, 3))
+    ),
+    moodTerm ? searchWikiquotePages(moodTerm, 2).catch(() => []) : Promise.resolve([])
+  ]);
 
-    const quoteText = pickRandom(items);
-    if (quoteText) {
+  const topicPages = uniqueBy(
+    topicResults.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])),
+    (p) => p.pageid
+  ).slice(0, 2);
+  const moodPage = moodPages.find((p) => !topicPages.some((t) => t.pageid === p.pageid));
+
+  return gather([
+    ...topicPages.map((p) => () => wikiquoteCandidates(p, 1)),
+    ...(moodPage ? [() => wikiquoteCandidates(moodPage, 0.9)] : [])
+  ]);
+}
+
+async function searchPoetryDB(term, sourceWeight) {
+  const poems = await fetchJSON(`https://poetrydb.org/lines/${encodeURIComponent(term)}`);
+  if (!Array.isArray(poems)) return [];
+
+  return poems
+    .slice(0, 15)
+    .map((poem) => {
+      const lines = (poem?.lines || []).map((l) => l.trim()).filter(Boolean);
+      if (!lines.length) return null;
+
+      const matchIdx = lines.findIndex((l) => l.toLowerCase().includes(term.toLowerCase()));
+      const start = matchIdx !== -1 ? Math.max(0, matchIdx - 1) : 0;
+      const excerpt = lines.slice(start, start + 4).join(' / ');
+      if (excerpt.length < 15) return null;
+
       return {
-        id: `quote-wq-${page.pageid}-${quoteText.slice(0, 16)}`,
+        id: `quote-pdb-${poem.title}-${start}`,
         type: 'quote',
-        title: page.title,
-        content: quoteText,
+        title: poem.title || 'PoetryDB',
+        content: excerpt,
+        text: excerpt,
         mediaUrl: '',
-        sourceUrl: `https://en.wikiquote.org/?curid=${page.pageid}`,
-        attribution: page.title
+        sourceUrl: 'https://poetrydb.org',
+        attribution: `${poem.author || 'Unknown'} — “${poem.title}”`,
+        sourceWeight
       };
-    }
-  }
-
-  return null;
+    })
+    .filter(Boolean);
 }
 
-async function searchPoetryDB(searchTerm) {
-  const cleanTerm = String(searchTerm || '').trim();
-  if (!cleanTerm) return null;
-
-  const poems = await fetchJSON(
-    `https://poetrydb.org/lines/${encodeURIComponent(cleanTerm)}`
-  );
-  if (!Array.isArray(poems) || !poems.length) return null;
-
-  const poem = pickRandom(poems.slice(0, 15));
-  const lines = (poem?.lines || []).map((l) => l.trim()).filter(Boolean);
-  if (!lines.length) return null;
-
-  const matchIdx = lines.findIndex((l) =>
-    l.toLowerCase().includes(cleanTerm.toLowerCase())
-  );
-  const start = matchIdx !== -1 ? Math.max(0, matchIdx - 1) : 0;
-  const excerpt = lines.slice(start, start + 4).join(' / ');
-
-  if (excerpt.length < 15) return null;
-
-  return {
-    id: `quote-pdb-${poem.title}-${start}`,
-    type: 'quote',
-    title: poem.title || 'PoetryDB',
-    content: excerpt,
-    mediaUrl: '',
-    sourceUrl: 'https://poetrydb.org',
-    attribution: `${poem.author || 'Unknown'} — “${poem.title}”`
-  };
-}
-
-async function searchDummyJsonQuote(keywords = []) {
-  const data = await fetchJSON('https://dummyjson.com/quotes?limit=100');
-  const quotes = data?.quotes || [];
-  if (!quotes.length) return null;
-
-  const lowered = keywords.map((k) => k.toLowerCase()).filter((k) => k.length > 2);
-  const matched = lowered.length
-    ? quotes.filter((q) =>
-        lowered.some((kw) => q.quote?.toLowerCase().includes(kw))
-      )
-    : [];
-
-  const chosen = pickRandom(matched.length ? matched : quotes);
-  if (!chosen) return null;
-
-  return {
-    id: `quote-dj-${chosen.id}`,
-    type: 'quote',
-    title: chosen.author || 'Quote',
-    content: chosen.quote,
-    mediaUrl: '',
-    sourceUrl: 'https://dummyjson.com/quotes',
-    attribution: chosen.author || 'Unknown'
-  };
-}
-
-export async function fetchQuote(query, fallbackTopic = '') {
+/**
+ * Quotes are mood-driven. Few quotes mention a topic like "Desert Modernism",
+ * but plenty speak to a feeling, so a line qualifies if it mentions the mood or
+ * the topic. Topic matches rank first and mood matches fill in. One generic word
+ * of the topic (the "city" in "Solarpunk Cities") is not enough to qualify.
+ * There is no random-aphorism fallback: no match means no quote card.
+ */
+export async function fetchQuote(ctx) {
   try {
-    const keywordProviders = shuffleArray([searchWikiquote, searchPoetryDB]);
+    const moodTerm = pickRandom(ctx.mood.textual);
+    const topicWord = [...ctx.topicWords]
+      .filter((w) => w.length >= 5)
+      .sort((a, b) => b.length - a.length)[0];
 
-    // 1. Try blended query across Wikiquote and PoetryDB
-    for (const provider of keywordProviders) {
-      const hit = await provider(query);
-      if (hit) return hit;
-    }
+    const pool = await gather([
+      () => searchWikiquote(ctx),
+      ...(moodTerm ? [() => searchPoetryDB(moodTerm, 0.7)] : []),
+      ...(topicWord ? [() => searchPoetryDB(topicWord, 0.7)] : [])
+    ]);
 
-    // 2. Try raw topic and individual topic words
-    if (fallbackTopic && fallbackTopic !== query) {
-      for (const provider of keywordProviders) {
-        const topicHit = await provider(fallbackTopic);
-        if (topicHit) return topicHit;
-      }
-
-      for (const word of getTopicFallbackWords(fallbackTopic)) {
-        for (const provider of keywordProviders) {
-          const wordHit = await provider(word);
-          if (wordHit) return wordHit;
-        }
-      }
-    }
-
-    // 3. Final fallback: keyword-filtered or random aphorism from DummyJSON
-    const fallbackTerms = [
-      ...getTopicFallbackWords(fallbackTopic),
-      ...String(query || '').split(/\s+/)
-    ];
-    return await searchDummyJsonQuote(fallbackTerms);
+    return await selectBest(pool, ctx, {
+      moodKey: 'textual',
+      moodWeight: 5,
+      moodInTitle: false, // a page called "Joy" does not make every line on it joyful
+      accept: (rel) => rel.coverage >= 0.5 || rel.mood > 0
+    });
   } catch {
     return null;
   }

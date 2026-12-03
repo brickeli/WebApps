@@ -1,4 +1,4 @@
-import { MOOD_MAP, buildQueries, getRandomSeed } from './data/moods.js';
+import { MOOD_MAP, getRandomSeed } from './data/moods.js';
 import { fetchInspirationBatch } from './api/index.js';
 import { exportBoardAsPNG } from './utils/exportImage.js';
 import {
@@ -86,14 +86,13 @@ async function generateInspiration() {
 
   setLoading(true);
   try {
-    const { visualQuery, textualQuery } = buildQueries(topic, feeling);
     const freshCards = typesToFetch.length
       ? await fetchInspirationBatch({
           topic,
-          visualQuery,
-          textualQuery,
+          feeling,
           activeTypes: typesToFetch,
-          keys: API_KEYS
+          keys: API_KEYS,
+          excludeIds: keptPinned.map((c) => c.id)
         })
       : [];
 

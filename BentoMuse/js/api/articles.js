@@ -1,4 +1,5 @@
-import { fetchJSON, pickRandom, shuffleArray } from './client.js';
+import { fetchJSON } from './client.js';
+import { gather, quoted, selectBest, stripHTML, uniqueStrings } from './relevance.js';
 
 function reconstructInvertedAbstract(invertedIndex) {
   if (!invertedIndex || typeof invertedIndex !== 'object') return '';
@@ -11,41 +12,47 @@ function reconstructInvertedAbstract(invertedIndex) {
   return words.filter(Boolean).join(' ');
 }
 
-async function searchWikipediaArticle(query) {
-  const searchParams = new URLSearchParams({
+async function searchWikipedia(query) {
+  const params = new URLSearchParams({
     action: 'query',
     list: 'search',
     srsearch: query,
-    srlimit: '8',
+    srlimit: '10',
+    srprop: 'snippet',
     format: 'json',
     origin: '*'
   });
 
-  const searchData = await fetchJSON(
-    `https://en.wikipedia.org/w/api.php?${searchParams}`
-  );
-  const hits = searchData?.query?.search || [];
-  const chosen = pickRandom(hits);
-  if (!chosen) return null;
-
-  const summary = await fetchJSON(
-    `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(chosen.title)}`
-  );
-  if (!summary?.extract) return null;
-
-  return {
-    id: `wiki-${summary.pageid || chosen.pageid}`,
-    type: 'article',
-    title: summary.title || chosen.title,
-    content: summary.extract,
-    attribution: 'Wikipedia',
-    sourceUrl:
-      summary.content_urls?.desktop?.page ||
-      `https://en.wikipedia.org/wiki/${encodeURIComponent(chosen.title)}`
-  };
+  const data = await fetchJSON(`https://en.wikipedia.org/w/api.php?${params}`);
+  return (data?.query?.search || []).map((hit) => {
+    const pageUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(hit.title)}`;
+    return {
+      id: `wiki-${hit.pageid}`,
+      type: 'article',
+      title: hit.title,
+      text: stripHTML(hit.snippet),
+      attribution: 'Wikipedia',
+      sourceUrl: pageUrl,
+      // The summary is only fetched for the winning candidate.
+      finalize: async (candidate) => {
+        const summary = await fetchJSON(
+          `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title)}`
+        );
+        if (!summary?.extract || summary.type === 'disambiguation') return null;
+        return {
+          id: `wiki-${summary.pageid || hit.pageid}`,
+          type: 'article',
+          title: summary.title || candidate.title,
+          content: summary.extract,
+          attribution: 'Wikipedia',
+          sourceUrl: summary.content_urls?.desktop?.page || pageUrl
+        };
+      }
+    };
+  });
 }
 
-async function searchOpenAlexArticle(query) {
+async function searchOpenAlex(query) {
   const params = new URLSearchParams({
     search: query,
     filter: 'has_abstract:true',
@@ -53,9 +60,7 @@ async function searchOpenAlexArticle(query) {
   });
 
   const data = await fetchJSON(`https://api.openalex.org/works?${params}`);
-  const results = data?.results || [];
-
-  const candidates = results
+  return (data?.results || [])
     .map((work) => {
       const abstract = reconstructInvertedAbstract(work.abstract_inverted_index);
       if (!abstract || !work.title) return null;
@@ -66,72 +71,61 @@ async function searchOpenAlexArticle(query) {
         type: 'article',
         title: work.title,
         content: abstract,
+        text: abstract,
         attribution: [author, venue].filter(Boolean).join(' · ') || 'OpenAlex',
-        sourceUrl: work.doi || work.id
+        sourceUrl: work.doi || work.id,
+        sourceWeight: 0.85
       };
     })
     .filter(Boolean);
-
-  return pickRandom(candidates);
 }
 
-async function searchHackerNewsArticle(query) {
-  const params = new URLSearchParams({
-    query,
-    tags: 'story',
-    hitsPerPage: '12'
-  });
-
+async function searchHackerNews(query) {
+  const params = new URLSearchParams({ query, tags: 'story', hitsPerPage: '12' });
   const data = await fetchJSON(`https://hn.algolia.com/api/v1/search?${params}`);
-  const hits = data?.hits || [];
 
-  const candidates = hits
+  return (data?.hits || [])
     .filter((hit) => hit.title && (hit.url || hit.objectID))
     .map((hit) => {
-      const storyUrl =
-        hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`;
       let domain = 'Hacker News';
       try {
         if (hit.url) domain = new URL(hit.url).hostname.replace(/^www\./, '');
       } catch {
         // Keep default label
       }
+      const storyText = hit.story_text ? stripHTML(hit.story_text) : '';
       return {
         id: `hn-${hit.objectID}`,
         type: 'article',
         title: hit.title,
         content:
-          hit.story_text?.replace(/<[^>]*>/g, '').trim() ||
+          storyText ||
           `Featured story via ${domain} (${hit.points || 0} points, ${hit.num_comments || 0} comments).`,
+        text: storyText,
         attribution: domain,
-        sourceUrl: storyUrl
+        sourceUrl: hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`,
+        sourceWeight: 0.7
       };
     });
-
-  return pickRandom(candidates);
 }
 
-export async function fetchArticle(textualQuery, fallbackTopic = '') {
-  const providers = shuffleArray([
-    searchWikipediaArticle,
-    searchOpenAlexArticle,
-    searchHackerNewsArticle
-  ]);
-
+/**
+ * Articles are topic-driven. Every provider is searched with the topic alone;
+ * candidates that do not actually mention it are dropped, so the looser sources
+ * (OpenAlex, Hacker News) only appear when they have something on-topic.
+ * The mood re-ranks what is left.
+ */
+export async function fetchArticle(ctx) {
   try {
-    for (const provider of providers) {
-      const hit = await provider(textualQuery);
-      if (hit) return hit;
-    }
+    const wikiQueries = uniqueStrings([quoted(ctx.topic), ctx.topic]);
 
-    if (fallbackTopic && fallbackTopic !== textualQuery) {
-      for (const provider of providers) {
-        const fallbackHit = await provider(fallbackTopic);
-        if (fallbackHit) return fallbackHit;
-      }
-    }
+    const pool = await gather([
+      ...wikiQueries.map((q) => () => searchWikipedia(q)),
+      () => searchOpenAlex(ctx.topic),
+      () => searchHackerNews(ctx.topic)
+    ]);
 
-    return null;
+    return await selectBest(pool, ctx, { moodKey: 'textual', minCoverage: 0.5 });
   } catch {
     return null;
   }
