@@ -8,7 +8,7 @@ export const STORAGE_KEYS = {
 };
 
 export const API_KEYS = {
-  giphy: '',
+  giphy: 'zxC5FLy9OwRrmYozu7IA2D17MI3TD8qi',
   youtube: ''
 };
 
