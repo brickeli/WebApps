@@ -1,18 +1,11 @@
 import { fetchJSON, pickRandom } from './client.js';
-import {
-  gather,
-  quoted,
-  selectBest,
-  stripHTML,
-  toText,
-  uniqueStrings
-} from './relevance.js';
+import { gather, selectBest, stripHTML, toText, topicQueries } from './relevance.js';
 
 const COMMONS_HEADERS = {
   'Api-User-Agent': 'BentoMuse/1.0 (https://github.com; zero-backend moodboard)'
 };
 
-async function searchCommonsGifs(query, sourceWeight = 1) {
+async function searchCommonsGifs(query, sourceWeight = 1, engineMatch = 0) {
   const params = new URLSearchParams({
     action: 'query',
     format: 'json',
@@ -44,6 +37,7 @@ async function searchCommonsGifs(query, sourceWeight = 1) {
         mediaUrl,
         mime: info?.mime || '',
         sourceUrl: `https://commons.wikimedia.org/?curid=${page.pageid}`,
+        engineMatch,
         text: stripHTML(
           [meta.ImageDescription?.value, toText(meta.Categories?.value).replace(/\|/g, ' ')].join(' ')
         ),
@@ -83,16 +77,13 @@ async function searchGiphy(query, apiKey) {
 export async function fetchGif(ctx, apiKey = '') {
   try {
     const moodTerm = pickRandom(ctx.mood.visual);
-    const topicQueries = uniqueStrings([
-      quoted(ctx.topic),
-      moodTerm ? `${ctx.topic} ${moodTerm}` : ''
-    ]);
-
     const pool = await gather([
       ...(apiKey
         ? [() => searchGiphy(moodTerm ? `${ctx.topic} ${moodTerm}` : ctx.topic, apiKey)]
         : []),
-      ...topicQueries.map((q) => () => searchCommonsGifs(q)),
+      ...topicQueries(ctx, moodTerm).map(
+        ({ query, engineMatch }) => () => searchCommonsGifs(query, 1, engineMatch)
+      ),
       ...(moodTerm ? [() => searchCommonsGifs(moodTerm, 0.6)] : [])
     ]);
 

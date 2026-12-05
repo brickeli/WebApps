@@ -1,19 +1,12 @@
 import { fetchJSON, pickRandom } from './client.js';
-import {
-  gather,
-  quoted,
-  selectBest,
-  stripHTML,
-  toText,
-  uniqueStrings
-} from './relevance.js';
+import { gather, selectBest, stripHTML, toText, topicQueries } from './relevance.js';
 
 const COMMONS_HEADERS = {
   'Api-User-Agent': 'BentoMuse/1.0 (https://github.com; zero-backend moodboard)'
 };
 const MIN_WIDTH = 600;
 
-async function searchCommonsPhotos(query) {
+async function searchCommonsPhotos(query, engineMatch = 0) {
   const params = new URLSearchParams({
     action: 'query',
     format: 'json',
@@ -47,6 +40,7 @@ async function searchCommonsPhotos(query) {
         mediaUrl,
         attribution: attribution.slice(0, 60) || 'Wikimedia Commons',
         sourceUrl: `https://commons.wikimedia.org/?curid=${page.pageid}`,
+        engineMatch,
         text: stripHTML(
           [
             meta.ImageDescription?.value,
@@ -90,13 +84,10 @@ async function searchNasaPhotos(query) {
 export async function fetchPhoto(ctx) {
   try {
     const moodTerm = pickRandom(ctx.mood.visual);
-    const queries = uniqueStrings([
-      quoted(ctx.topic),
-      moodTerm ? `${ctx.topic} ${moodTerm}` : ''
-    ]);
-
     const pool = await gather([
-      ...queries.map((q) => () => searchCommonsPhotos(q)),
+      ...topicQueries(ctx, moodTerm).map(
+        ({ query, engineMatch }) => () => searchCommonsPhotos(query, engineMatch)
+      ),
       () => searchNasaPhotos(ctx.topic)
     ]);
 

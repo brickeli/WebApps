@@ -72,6 +72,19 @@ export function quoted(topic) {
   return `"${String(topic || '').replace(/"/g, '').trim()}"`;
 }
 
+/**
+ * Queries for the image-like sources. A quoted phrase that the engine matched is
+ * strong evidence of relevance; topic plus a mood word (all words required) is
+ * weaker but still on-topic. Candidates from these queries carry that as
+ * `engineMatch`, which the scorer treats as a floor on topic coverage.
+ */
+export function topicQueries(ctx, moodTerm) {
+  return [
+    { query: quoted(ctx.topic), engineMatch: 0.7 },
+    ...(moodTerm ? [{ query: `${ctx.topic} ${moodTerm}`, engineMatch: 0.55 }] : [])
+  ];
+}
+
 export function uniqueStrings(values) {
   return [...new Set(values.filter(Boolean))];
 }
@@ -137,7 +150,10 @@ export function scoreCandidate(
     else if (inBody) hit += weight * 0.6;
   }
   const total = ctx.totalWeight || 1;
-  const coverage = ctx.totalWeight ? hit / total : 1;
+  let coverage = ctx.totalWeight ? hit / total : 1;
+  // The search engine matched on text we cannot see (captions, structured data),
+  // so trust that match instead of discarding results it deliberately returned.
+  if (candidate.engineMatch) coverage = Math.max(coverage, candidate.engineMatch);
   const bodyCoverage = bodyHit / total;
 
   let phrase = 0;

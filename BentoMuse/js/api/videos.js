@@ -1,12 +1,5 @@
 import { fetchJSON, pickRandom } from './client.js';
-import {
-  gather,
-  quoted,
-  selectBest,
-  stripHTML,
-  toText,
-  uniqueStrings
-} from './relevance.js';
+import { gather, selectBest, stripHTML, toText, topicQueries } from './relevance.js';
 
 const COMMONS_HEADERS = {
   'Api-User-Agent': 'BentoMuse/1.0 (https://github.com; zero-backend moodboard)'
@@ -41,7 +34,7 @@ async function searchYouTubeVideo(query, apiKey) {
     }));
 }
 
-async function searchInternetArchiveVideo(query) {
+async function searchInternetArchiveVideo(query, engineMatch = 0) {
   const params = new URLSearchParams({
     q: `(${query}) AND mediatype:(movies)`,
     rows: '20',
@@ -63,11 +56,12 @@ async function searchInternetArchiveVideo(query) {
       isDirectVideo: false,
       sourceUrl: `https://archive.org/details/${encodeURIComponent(doc.identifier)}`,
       text: stripHTML(`${toText(doc.description)} ${toText(doc.subject)}`),
+      engineMatch,
       sourceWeight: 0.9
     }));
 }
 
-async function searchCommonsVideo(query) {
+async function searchCommonsVideo(query, engineMatch = 0) {
   const params = new URLSearchParams({
     action: 'query',
     format: 'json',
@@ -101,6 +95,7 @@ async function searchCommonsVideo(query) {
         mimeType: mime.startsWith('video/') ? mime : '',
         isDirectVideo: true,
         sourceUrl: `https://commons.wikimedia.org/?curid=${page.pageid}`,
+        engineMatch,
         text: stripHTML(
           [meta.ImageDescription?.value, toText(meta.Categories?.value).replace(/\|/g, ' ')].join(' ')
         )
@@ -152,15 +147,16 @@ async function searchNasaVideo(query) {
 export async function fetchVideo(ctx, apiKey = '') {
   try {
     const moodTerm = pickRandom(ctx.mood.visual);
-    const queries = uniqueStrings([
-      quoted(ctx.topic),
-      moodTerm ? `${ctx.topic} ${moodTerm}` : ''
-    ]);
+    const queries = topicQueries(ctx, moodTerm);
 
     const pool = await gather([
       () => searchYouTubeVideo(moodTerm ? `${ctx.topic} ${moodTerm}` : ctx.topic, apiKey),
-      ...queries.map((q) => () => searchCommonsVideo(q)),
-      ...queries.map((q) => () => searchInternetArchiveVideo(q)),
+      ...queries.map(({ query, engineMatch }) => () => searchCommonsVideo(query, engineMatch)),
+      // Internet Archive's handling of unquoted words is unreliable, so only its
+      // exact-phrase query is trusted as an engine match.
+      ...queries.map(({ query, engineMatch }, i) => () =>
+        searchInternetArchiveVideo(query, i === 0 ? engineMatch : 0)
+      ),
       () => searchNasaVideo(ctx.topic)
     ]);
 
