@@ -638,12 +638,6 @@ body {
   min-height: 0;
 }
 
-.bento-grid > .bento-card.card-swatch {
-  height: calc(100% / 3);
-  min-height: 72px;
-  align-self: start;
-}
-
 .bento-card.card-swatch {
   position: relative;
   display: flex;
