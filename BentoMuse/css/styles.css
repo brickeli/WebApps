@@ -662,6 +662,7 @@ body {
   background-position: 0 0, 7px 9px, 0 0;
   cursor: pointer;
   overflow: hidden;
+  min-height: 85px;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
