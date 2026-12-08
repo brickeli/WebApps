@@ -1,10 +1,17 @@
 import { fetchJSON, pickRandom } from './client.js';
+import { searchArtic, searchCleveland } from './museums.js';
 import { gather, selectBest, stripHTML, toText, topicQueries } from './relevance.js';
 
 const COMMONS_HEADERS = {
   'Api-User-Agent': 'BentoMuse/1.0 (https://github.com; zero-backend moodboard)'
 };
 const MIN_WIDTH = 600;
+
+/**
+ * Source priority for photos: relevance score is multiplied by these, so a higher
+ * number wins more often. Set a source to 0 to turn it off.
+ */
+const SOURCE_WEIGHT = { commons: 1, nasa: 0.9, artic: 1, cleveland: 1 };
 
 async function searchCommonsPhotos(query, engineMatch = 0) {
   const params = new URLSearchParams({
@@ -70,7 +77,7 @@ async function searchNasaPhotos(query) {
         attribution: meta.center ? `NASA / ${meta.center}` : 'NASA',
         sourceUrl: `https://images.nasa.gov/details/${encodeURIComponent(meta.nasa_id)}`,
         text: stripHTML(`${meta.description || ''} ${toText(meta.keywords)}`),
-        sourceWeight: 0.9
+        sourceWeight: SOURCE_WEIGHT.nasa
       };
     })
     .filter(Boolean);
@@ -88,7 +95,11 @@ export async function fetchPhoto(ctx) {
       ...topicQueries(ctx, moodTerm).map(
         ({ query, engineMatch }) => () => searchCommonsPhotos(query, engineMatch)
       ),
-      () => searchNasaPhotos(ctx.topic)
+      ...(SOURCE_WEIGHT.nasa > 0 ? [() => searchNasaPhotos(ctx.topic)] : []),
+      ...(SOURCE_WEIGHT.artic > 0 ? [() => searchArtic(ctx.topic, SOURCE_WEIGHT.artic)] : []),
+      ...(SOURCE_WEIGHT.cleveland > 0
+        ? [() => searchCleveland(ctx.topic, SOURCE_WEIGHT.cleveland)]
+        : [])
     ]);
 
     return await selectBest(pool, ctx, { moodKey: 'visual', minCoverage: 0.5 });

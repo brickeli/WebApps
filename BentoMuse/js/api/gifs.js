@@ -47,6 +47,14 @@ async function searchCommonsGifs(query, sourceWeight = 1, engineMatch = 0) {
     .filter(Boolean);
 }
 
+/**
+ * Source priority. Candidates are ranked by relevance score multiplied by these
+ * weights, so a higher number means that source wins more often. Giphy is far
+ * richer than Wikimedia Commons for animated GIFs, so it is weighted well above it.
+ * Set `commons` above `giphy` to prefer Wikimedia instead, or `giphy: 0` to turn it off.
+ */
+const SOURCE_WEIGHT = { giphy: 2.5, commons: 1, commonsMoodOnly: 0.6 };
+
 async function searchGiphy(query, apiKey) {
   const params = new URLSearchParams({
     api_key: apiKey,
@@ -65,7 +73,7 @@ async function searchGiphy(query, apiKey) {
       mediaUrl: g.images.downsized?.url || g.images.original.url,
       sourceUrl: g.url,
       text: stripHTML(`${g.slug || ''} ${g.username || ''}`.replace(/-/g, ' ')),
-      sourceWeight: 1.2
+      sourceWeight: SOURCE_WEIGHT.giphy
     }));
 }
 
@@ -78,13 +86,19 @@ export async function fetchGif(ctx, apiKey = '') {
   try {
     const moodTerm = pickRandom(ctx.mood.visual);
     const pool = await gather([
-      ...(apiKey
-        ? [() => searchGiphy(moodTerm ? `${ctx.topic} ${moodTerm}` : ctx.topic, apiKey)]
+      // Giphy's search is fuzzy (it happily returns off-topic GIFs), so its results are
+      // not trusted blindly: they must match the topic in their title or tags to count.
+      ...(apiKey && SOURCE_WEIGHT.giphy > 0
+        ? [
+            () => searchGiphy(ctx.topic, apiKey),
+            ...(moodTerm ? [() => searchGiphy(`${ctx.topic} ${moodTerm}`, apiKey)] : [])
+          ]
         : []),
       ...topicQueries(ctx, moodTerm).map(
-        ({ query, engineMatch }) => () => searchCommonsGifs(query, 1, engineMatch)
+        ({ query, engineMatch }) => () =>
+          searchCommonsGifs(query, SOURCE_WEIGHT.commons, engineMatch)
       ),
-      ...(moodTerm ? [() => searchCommonsGifs(moodTerm, 0.6)] : [])
+      ...(moodTerm ? [() => searchCommonsGifs(moodTerm, SOURCE_WEIGHT.commonsMoodOnly)] : [])
     ]);
 
     return await selectBest(pool, ctx, {
