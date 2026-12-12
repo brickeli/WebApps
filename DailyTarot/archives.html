@@ -45,13 +45,11 @@
             </nav>
         </div>
     </header>
-
     <main class="site-main archives-main">
         <div class="intro-container">
             <h2 class="intro-title">The Arcane Archives</h2>
             <p class="intro-description">Revisit the readings you have saved, or wander the full deck.</p>
         </div>
-
         <section class="archives-panel" aria-label="Archives">
             <div class="tarot-tabs-group" role="tablist" aria-label="Archive sections">
                 <button id="tab-btn-journal" class="tarot-tab-btn active" role="tab" aria-selected="true" aria-controls="archive-view-journal" data-tab="journal" tabindex="0">
@@ -61,7 +59,6 @@
                     <svg class="icon tab-icon" aria-hidden="true"><use href="./assets/icons.svg#icon-library"></use></svg> Card Library
                 </button>
             </div>
-
             <div class="archives-body">
               <div id="archives-toolbar">
                   <div id="archive-search-container" class="tarot-search-group hidden">
@@ -86,36 +83,26 @@
               <div id="archive-view-journal" class="tarot-journal-pane" role="tabpanel" aria-labelledby="tab-btn-journal"></div>
               <div id="archive-view-library" class="tarot-library-grid hidden" role="tabpanel" aria-labelledby="tab-btn-library"></div>
             </div>
-
             <div class="archives-footer">
                 <span id="archives-footer-status" aria-live="polite">Stored in your local browser memory</span>
                 <button id="archive-footer-action" type="button" class="tarot-clear-journal-btn">Clear All Readings</button>
             </div>
         </section>
     </main>
-
-    <!-- Notification Toast -->
     <div id="toast" class="tarot-toast">
         <svg class="icon toast-star-icon" aria-hidden="true"><use href="./assets/icons.svg#icon-hexagram"></use></svg>
         <span id="toast-msg">Reading saved to your journal!</span>
     </div>
-
-    <!-- Footer -->
     <footer class="tarot-footer">hexagram
       <div class="footer-inner">
         <p class="footer-copyright">✦ Arcana Tarot Companion • Seek Wisdom within the Stars ✦</p>
-
-        <!-- Combined Utilities / Settings Menu -->
         <div class="footer-settings-wrapper">
           <button id="utils-menu-btn" class="tarot-settings-btn" aria-haspopup="true" aria-expanded="false" aria-controls="utils-dropdown">
               <svg class="icon settings-icon" aria-hidden="true"><use href="./assets/icons.svg#icon-sliders"></use></svg>
               <span>Settings</span>
               <svg class="icon settings-chevron" aria-hidden="true"><use href="./assets/icons.svg#icon-chevron-up"></use></svg>
           </button>
-
-          <!-- Upward Opening Utilities Popup Menu -->
           <div id="utils-dropdown" class="tarot-settings-dropdown hidden">
-            <!-- Section 1: Ambient Audio Toggle -->
             <div class="settings-section-audio">
               <span class="settings-section-label">Audio</span>
               <button id="menu-audio-btn" class="tarot-audio-toggle-btn">
@@ -126,8 +113,6 @@
                 <span id="audio-toggle-badge" class="settings-audio-badge">OFF</span>
               </button>
             </div>
-
-            <!-- Section 2: Color Theme Selector -->
             <div>
               <span class="settings-section-label">Aesthetic Palette</span>
               <div class="settings-themes-list">
@@ -149,7 +134,6 @@
                 </button>
               </div>
             </div>
-            <!-- Section 3: Card Back Geometry Theme Picker -->
             <div class="settings-section-card-theme" style="margin-top: 0.625rem; padding-top: 0.625rem; border-top: 1px solid rgb(var(--color-gold) / 0.2);">
               <span class="settings-section-label">Card Back Motif</span>
               <div class="card-theme-options-list">
@@ -171,7 +155,6 @@
         </div>
       </div>
     </footer>
-
     <script type="module" src="./js/archives.js"></script>
 </body>
 </html>
