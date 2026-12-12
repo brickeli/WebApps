@@ -149,7 +149,6 @@ function dialogsHTML(p) {
             </div>
             <div class="modal-body">${p.helpBody}</div>
             <div class="modal-footer">
-                <button id="modal-confirm-btn" class="modal-confirm-btn" type="button">Got it, Let's Play!</button>
                 <button id="modal-confirm-btn" class="modal-confirm-btn" type="button"> ${p.helpConfirm || "Got it, Let's Play!"} </button>
             </div>
         </div>
