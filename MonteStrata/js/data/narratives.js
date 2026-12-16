@@ -1,0 +1,78 @@
+const FIRST_NAMES = [
+  'Nadia', 'Devon', 'Marisol', 'Kenji', 'Callum', 'Tessa',
+  'Tariq', 'Claire', 'Mateo', 'Sonia', 'Owen', 'Priya',
+  'Hector', 'Miriam', 'Gabe', 'Linnea',
+  'Amara', 'Jonas', 'Mei', 'Caleb', 'Farah', 'Tomas',
+  'Zara', 'Rohan', 'Camila', 'Darius', 'Ingrid', 'Samir',
+  'Beatriz', 'Malcolm', 'Ananya', 'Ewan', 'Yuki', 'paloma',
+  'Julian', 'Noor', 'Kieran', 'Sora', 'Elena', 'Idris'
+];
+
+const LAST_NAMES = [
+  'Kowalski', 'Chen', 'Alvarez', 'Patel', 'Okafor', 'Lindqvist',
+  'Morales', 'Takahashi', 'Bennett', 'Haddad', 'Brooks', 'Novak',
+  'Delgado', 'Sato', 'Mercer', 'Khoury',
+  'Kim', 'Reyes', 'Dubois', 'Nair', 'Rossi', 'Mensah',
+  'Bergstrom', 'Al-Mansoor', 'Castro', 'Park', 'Foster', 'Szymanski',
+  'Cruz', 'Adebayo', 'Yamamoto', 'Silva', 'Bianchi', 'Ibrahim',
+  'Murphy', 'Rao', 'Gomez', 'Vance', 'Solis', 'Chavez'
+];
+
+const QUOTES_BY_TECH = {
+  'Methodical / Cautious': [
+    'I like to see exactly what a button will do before I click it.',
+    'Clear labels save me from having to start the whole form over.'
+  ],
+  'Everyday Functional': [
+    'Give me a straightforward flow and get out of my way.',
+    'If it works smoothly on my phone between errands, I am happy.'
+  ],
+  'Power User': [
+    'Let me scan quickly, use keyboard shortcuts, and skip the fluff.',
+    'Good UI respects my time and never hides key controls.'
+  ]
+};
+
+const ENVIRONMENT_PHRASES = {
+  'Home office or quiet room': 'a quiet home workspace',
+  'Busy workplace / shared desk': 'a busy shared desk environment',
+  'Commuting / transit': 'a moving transit commute',
+  'Outdoors / bright glare': 'an outdoor setting with bright screen glare'
+};
+
+function preserveAcronymsLowercase(text = '') {
+  return text
+    .toLowerCase()
+    .replace(/\b(adhd|rsi|cvd|5g|4g|lte|os|ui|nvda|voiceover)\b/g, (m) => m.toUpperCase());
+}
+
+export function generateName(rng = Math.random) {
+  const first = FIRST_NAMES[Math.floor(rng() * FIRST_NAMES.length)];
+  const last = LAST_NAMES[Math.floor(rng() * LAST_NAMES.length)];
+  return `${first} ${last}`;
+}
+
+export function buildNarrative(persona, rng = Math.random) {
+  const { demographics, accessibility, ecosystem, context, behavioral } = persona;
+  const quotePool = QUOTES_BY_TECH[ecosystem.techSavviness] || QUOTES_BY_TECH['Everyday Functional'];
+  const quote = quotePool[Math.floor(rng() * quotePool.length)];
+
+  const envPhrase = ENVIRONMENT_PHRASES[context.environment] || `a ${context.environment.toLowerCase()}`;
+  const priorityPhrase = preserveAcronymsLowercase(demographics.priorities[0]);
+  const hardwarePhrase = preserveAcronymsLowercase(ecosystem.hardwareOS);
+  const bandwidthPhrase = preserveAcronymsLowercase(context.bandwidth);
+  const jtbdPhrase = preserveAcronymsLowercase(behavioral.jtbd);
+  const cognitivePhrase = preserveAcronymsLowercase(accessibility.cognitiveLoad);
+  const painPhrase = preserveAcronymsLowercase(behavioral.painPoints[0]);
+
+  const bio = `${demographics.fullName} (${demographics.age}) is a ${demographics.occupation.toLowerCase()} in ${demographics.nationality} focused on ${priorityPhrase}. They typically connect from ${envPhrase} using ${hardwarePhrase}.`;
+
+  const dayInTheLife = `During ${bandwidthPhrase}, ${demographics.fullName} opens the interface to ${jtbdPhrase}. Because they navigate with ${cognitivePhrase}, ${painPhrase} quickly creates friction.`;
+
+  return {
+    quote,
+    bio,
+    dayInTheLife,
+    jtbd: behavioral.jtbd
+  };
+}
