@@ -109,7 +109,9 @@ function applyPersonaOverrides(persona, overrides = {}) {
       next.behavioral.readingLevel = 'Standard conversational';
     } else if (overrides.readingLevel === 'plain') {
       next.behavioral.readingLevel = 'Plain / Everyday language';
-      next.accessibility.cognitiveLoad = 'None';
+      if (next.accessibility.cognitiveLoad === 'Cognitive distraction') {
+        next.accessibility.cognitiveLoad = 'None';
+      }
     }
   }
 
@@ -153,7 +155,7 @@ function formatStepTag(step, index) {
   return `Step ${stepNum}: ${cleanTitle}${detail}`;
 }
 
-export function evaluatePersonaAgainstScenario(persona, scenario) {
+export function evaluatePersonaAgainstScenario(persona, scenario, overrides = {}) {
   const reasons = [];
   let frictionPoints = 0;
 
@@ -224,7 +226,14 @@ export function evaluatePersonaAgainstScenario(persona, scenario) {
     const stepTag = formatStepTag(step, index);
     let stepFriction = 0;
 
-    if (prefersPlainOrSkim && step.complexityScore >= 4) {
+    const effectiveComplexity =
+      overrides.readingLevel === 'plain'
+        ? Math.max(1, step.complexityScore - 2)
+        : overrides.readingLevel === 'dense'
+          ? step.complexityScore + 1
+          : step.complexityScore;
+
+    if (prefersPlainOrSkim && effectiveComplexity >= 4) {
       stepFriction += 1;
       addStepReason(step, stepTag, `Dense copy exceeds ${readingLevel.toLowerCase()} preference`);
     }
@@ -405,7 +414,7 @@ export function runMonteCarloCohort({
   for (let i = 0; i < iterations; i++) {
     const rawPersona = generatePersona({ outlierFactor, locks });
     const persona = applyPersonaOverrides(rawPersona, overrides);
-    const result = evaluatePersonaAgainstScenario(persona, effectiveScenario);
+    const result = evaluatePersonaAgainstScenario(persona, effectiveScenario, overrides);
 
     recordDemographicOutcome(demographics.educationLevel, persona.demographics?.educationLevel, result.status);
     recordDemographicOutcome(demographics.primaryLanguage, persona.demographics?.primaryLanguage, result.status);

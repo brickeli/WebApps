@@ -116,7 +116,35 @@ function renderScenarioPreview() {
   for (const step of scenario.steps || []) {
     const row = document.createElement('div');
     row.className = 'step-preview-item';
-    row.textContent = `${step.label} — Contrast ≥ ${step.minContrastRatio}:1 · Tap ≥ ${step.minTapTargetPx}px · ${step.estimatedSeconds}s`;
+
+    const title = document.createElement('div');
+    title.className = 'step-preview-title';
+    title.textContent = step.label || '';
+
+    const meta = document.createElement('div');
+    meta.className = 'step-preview-meta';
+
+    const specs = [
+      `Contrast ≥ ${step.minContrastRatio}:1`,
+      `Tap ≥ ${step.minTapTargetPx}px`,
+      `${step.estimatedSeconds}s`
+    ];
+
+    specs.forEach((text, index) => {
+      if (index > 0) {
+        const sep = document.createElement('span');
+        sep.className = 'step-preview-sep';
+        sep.setAttribute('aria-hidden', 'true');
+        sep.textContent = '|';
+        meta.appendChild(sep);
+      }
+
+      const value = document.createElement('span');
+      value.textContent = text;
+      meta.appendChild(value);
+    });
+
+    row.append(title, meta);
     els.scenarioStepsPreview.appendChild(row);
   }
 }

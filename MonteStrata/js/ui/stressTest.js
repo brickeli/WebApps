@@ -32,6 +32,49 @@ function getImprovementSuggestions(step, scenario) {
   return tips;
 }
 
+function parseBottleneckReason(reason = '') {
+  const raw = String(reason).trim();
+  const dashMatch = raw.match(/^(.+?)\s+[—–-]\s+(.+)$/);
+
+  if (dashMatch) {
+    return {
+      heading: dashMatch[1].trim(),
+      detail: dashMatch[2].trim()
+    };
+  }
+
+  return {
+    heading: raw,
+    detail: ''
+  };
+}
+
+function formatStepTitle(failedAtStep = '') {
+  const step = String(failedAtStep).trim();
+  if (!step) return '';
+  return /^Step\s*\d+/i.test(step) ? step : `Step ${step}`;
+}
+
+function cleanFailureDetail(text = '', failedAtStep = '') {
+  let cleaned = String(text).trim();
+
+  cleaned = cleaned.replace(/^(?:Step\s*)?\d+\s*[:.]\s*/i, '').trim();
+
+  if (failedAtStep) {
+    const stepName = failedAtStep.replace(/^(?:Step\s*)?\d+\s*[:.]\s*/i, '').trim();
+    const candidates = [failedAtStep, stepName].filter(Boolean);
+
+    for (const candidate of candidates) {
+      const escaped = candidate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      cleaned = cleaned
+        .replace(new RegExp(`^${escaped}\\s*(?:\\([^)]*\\))?\\s*[:\\-—|]\\s*`, 'i'), '')
+        .trim();
+    }
+  }
+
+  return cleaned.replace(/^[^—]+?\([^)]*\)\s*—\s*/, '').trim();
+}
+
 export function renderStressTestResults(report, { onInspectFailure } = {}) {
   const container = document.getElementById('stress-results');
   if (!container || !report) return;
@@ -179,28 +222,112 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
   } else {
     const list = document.createElement('ul');
     list.className = 'bottleneck-list';
+
     for (const item of report.topBottlenecks) {
+      const { heading, detail } = parseBottleneckReason(item.reason);
+
       const li = document.createElement('li');
-      li.textContent = `${item.reason} — ${item.rateOfCohort}% of cohort (${item.count.toLocaleString()})`;
+      li.className = 'bottleneck-item';
+
+      const copy = document.createElement('div');
+      copy.className = 'bottleneck-copy';
+
+      const title = document.createElement('div');
+      title.className = 'bottleneck-title';
+      title.textContent = heading;
+      copy.appendChild(title);
+
+      if (detail) {
+        const desc = document.createElement('div');
+        desc.className = 'bottleneck-detail';
+        desc.textContent = detail;
+        copy.appendChild(desc);
+      }
+
+      const stat = document.createElement('div');
+      stat.className = 'bottleneck-stat';
+
+      const pct = document.createElement('span');
+      pct.className = 'bottleneck-pct';
+      pct.textContent = `${item.rateOfCohort}%`;
+
+      const sub = document.createElement('span');
+      sub.className = 'bottleneck-sub';
+      sub.textContent = `of cohort (${item.count.toLocaleString()})`;
+
+      stat.append(pct, sub);
+      li.append(copy, stat);
       list.appendChild(li);
     }
+
     container.appendChild(list);
   }
 
   if (report.sampleFailures?.length > 0 && typeof onInspectFailure === 'function') {
-    const sampleLabel = document.createElement('p');
+    const sampleLabel = document.createElement('h3');
     sampleLabel.className = 'muted-note';
     sampleLabel.textContent = 'Inspect sample failing persona in Persona Generator:';
 
     const btnRow = document.createElement('div');
     btnRow.className = 'sample-failures';
 
-    report.sampleFailures.forEach(({ persona, reasons, failedAtStep }) => {
+    report.sampleFailures.forEach(({ persona, reasons = [], failedAtStep }) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'btn-secondary';
-      const tag = failedAtStep ? ` @ ${failedAtStep}` : '';
-      btn.textContent = `${persona.demographics.fullName}${tag} (${reasons[0] || 'Friction'})`;
+      btn.className = 'sample-failure-btn';
+      btn.setAttribute(
+        'aria-label',
+        `View ${persona.demographics.fullName} in Persona Generator`
+      );
+
+      const content = document.createElement('span');
+      content.className = 'sample-failure-body';
+
+      const title = document.createElement('span');
+      title.className = 'sample-failure-title';
+      const stepLabel = formatStepTitle(failedAtStep);
+      title.textContent = stepLabel
+        ? `${persona.demographics.fullName} @ ${stepLabel}`
+        : persona.demographics.fullName;
+
+      const meta = document.createElement('span');
+      meta.className = 'sample-failure-meta';
+
+      const hasTag = reasons.some((r) => /\(interruption-sensitive\)/i.test(r));
+      const cleanedReasons = reasons
+        .map((r) => cleanFailureDetail(r, failedAtStep))
+        .filter(Boolean);
+
+      const details = [];
+      if (hasTag) details.push('Interruption-sensitive');
+      if (cleanedReasons.length > 0) details.push(cleanedReasons[0]);
+
+      const finalDetails = details.length > 0 ? details : ['Friction'];
+      finalDetails.forEach((detail, idx) => {
+        if (idx > 0) {
+          const sep = document.createElement('span');
+          sep.className = 'sample-failure-sep';
+          sep.setAttribute('aria-hidden', 'true');
+          sep.textContent = '|';
+          meta.appendChild(sep);
+        }
+        const span = document.createElement('span');
+        span.className = 'sample-failure-detail';
+        span.textContent = detail;
+        meta.appendChild(span);
+      });
+
+      content.append(title, meta);
+
+      const badge = document.createElement('span');
+      badge.className = 'sample-failure-badge';
+      badge.setAttribute('aria-hidden', 'true');
+
+      const badgeLabel = document.createElement('span');
+      badgeLabel.textContent = 'View Persona';
+
+      badge.append(badgeLabel);
+      btn.append(content, badge);
       btn.addEventListener('click', () => onInspectFailure(persona));
       btnRow.appendChild(btn);
     });

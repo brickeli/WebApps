@@ -40,7 +40,7 @@
   --accent-primary: 255 221 0;
   --accent-contrast: 0 0 0;
   --focus-ring: 255 221 0;
-  --status-success: 0 110 42;
-  --status-warning: 146 64 14;
-  --status-fail: 153 27 27;
+  --status-success: 44 237 118;
+  --status-warning: 255 138 66;
+  --status-fail: 245 59 59;
 }

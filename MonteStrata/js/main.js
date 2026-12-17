@@ -18,10 +18,34 @@ function getDisplayedPersona() {
   return state.savedPersonas.find((p) => p.id === state.activeTabId) || state.livePersona;
 }
 
+function handleToggleLock(lockKey) {
+  const displayed = getDisplayedPersona();
+  if (!lockKey || !displayed) return;
+
+  const isCurrentlyLocked =
+    Object.hasOwn(state.locks, lockKey) &&
+    state.locks[lockKey] !== null &&
+    state.locks[lockKey] !== undefined;
+
+  if (isCurrentlyLocked) {
+    delete state.locks[lockKey];
+  } else {
+    const value = lockKey.split('.').reduce((acc, key) => acc?.[key], displayed);
+    if (value !== undefined) {
+      state.locks[lockKey] = value;
+    }
+  }
+
+  syncUI();
+}
+
 function syncUI() {
   const persona = getDisplayedPersona();
   if (persona) {
-    renderPersonaDossier(persona);
+    renderPersonaDossier(persona, {
+      locks: state.locks,
+      onToggleLock: handleToggleLock
+    });
   }
 
   const isViewingSaved = state.activeTabId !== 'live';
@@ -111,7 +135,6 @@ function bindControls() {
   const slider = document.getElementById('outlier-slider');
   const sliderValue = document.getElementById('outlier-value');
   const themeSelect = document.getElementById('theme-select');
-  const lockButtons = document.querySelectorAll('.lock-btn[data-lock-path]');
 
   saveBtn?.addEventListener('click', saveCurrentPersona);
 
@@ -127,28 +150,6 @@ function bindControls() {
 
   themeSelect?.addEventListener('change', (event) => {
     applyTheme(event.target.value);
-  });
-
-  lockButtons.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const path = btn.dataset.lockPath;
-      const displayed = getDisplayedPersona();
-      if (!path || !displayed) return;
-
-      const isCurrentlyLocked = btn.getAttribute('aria-pressed') === 'true';
-      if (isCurrentlyLocked) {
-        delete state.locks[path];
-        btn.setAttribute('aria-pressed', 'false');
-        btn.textContent = btn.textContent.replace('Unlock ', 'Lock ');
-      } else {
-        const value = path.split('.').reduce((acc, k) => acc?.[k], displayed);
-        if (value !== undefined) {
-          state.locks[path] = value;
-          btn.setAttribute('aria-pressed', 'true');
-          btn.textContent = btn.textContent.replace('Lock ', 'Unlock ');
-        }
-      }
-    });
   });
 }
 

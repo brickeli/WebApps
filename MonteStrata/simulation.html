@@ -57,13 +57,12 @@
 
         <div class="sim-form-stack">
           <label class="field-stack" for="scenario-select">
-            <span>Preset Use Case</span>
+            <span>Preset Use-Case</span>
             <select id="scenario-select"></select>
+            <p id="scenario-summary" class="muted-note"></p>
+            <span>Use-Case Steps</span>
+            <div id="scenario-steps-preview" class="steps-preview" aria-label="Scenario step breakdown"></div>
           </label>
-
-          <p id="scenario-summary" class="muted-note"></p>
-
-          <div id="scenario-steps-preview" class="steps-preview" aria-label="Scenario step breakdown"></div>
 
           <fieldset class="override-fieldset">
             <legend>Test Design Fixes ("What-If" Overrides)</legend>
@@ -99,7 +98,7 @@
             </label>
 
             <label class="field-stack" for="override-reading-level">
-              <span>Reading Level</span>
+              <span>Content Readability</span>
               <select id="override-reading-level">
                 <option value="inherit" selected>Persona Default</option>
                 <option value="plain">Plain / Accessible copy</option>
