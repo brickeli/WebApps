@@ -15,7 +15,10 @@ export const SCENARIO_PRESETS = {
         estimatedSeconds: 35,
         complexityScore: 2,
         requiresMemoryRecall: false,
-        penalizesInterruptions: false
+        penalizesInterruptions: false,
+        isHighStakes: false,
+        hasHardTimeout: false,
+        inputModality: 'standard'
       },
       {
         id: 'shipping-form',
@@ -25,7 +28,10 @@ export const SCENARIO_PRESETS = {
         estimatedSeconds: 60,
         complexityScore: 3,
         requiresMemoryRecall: false,
-        penalizesInterruptions: true
+        penalizesInterruptions: true,
+        isHighStakes: false,
+        hasHardTimeout: false,
+        inputModality: 'text-entry'
       },
       {
         id: 'payment-confirm',
@@ -35,7 +41,10 @@ export const SCENARIO_PRESETS = {
         estimatedSeconds: 45,
         complexityScore: 3,
         requiresMemoryRecall: true,
-        penalizesInterruptions: true
+        penalizesInterruptions: true,
+        isHighStakes: true,
+        hasHardTimeout: false,
+        inputModality: 'text-entry'
       }
     ]
   },
@@ -55,7 +64,10 @@ export const SCENARIO_PRESETS = {
         estimatedSeconds: 25,
         complexityScore: 2,
         requiresMemoryRecall: true,
-        penalizesInterruptions: false
+        penalizesInterruptions: false,
+        isHighStakes: false,
+        hasHardTimeout: false,
+        inputModality: 'text-entry'
       },
       {
         id: 'otp-verify',
@@ -65,7 +77,10 @@ export const SCENARIO_PRESETS = {
         estimatedSeconds: 45,
         complexityScore: 4,
         requiresMemoryRecall: true,
-        penalizesInterruptions: true
+        penalizesInterruptions: true,
+        isHighStakes: true,
+        hasHardTimeout: true,
+        inputModality: 'text-entry'
       }
     ]
   },
@@ -85,7 +100,10 @@ export const SCENARIO_PRESETS = {
         estimatedSeconds: 50,
         complexityScore: 4,
         requiresMemoryRecall: true,
-        penalizesInterruptions: true
+        penalizesInterruptions: true,
+        isHighStakes: false,
+        hasHardTimeout: false,
+        inputModality: 'precision-pointer'
       },
       {
         id: 'row-inspect',
@@ -95,7 +113,10 @@ export const SCENARIO_PRESETS = {
         estimatedSeconds: 40,
         complexityScore: 3,
         requiresMemoryRecall: false,
-        penalizesInterruptions: false
+        penalizesInterruptions: false,
+        isHighStakes: true,
+        hasHardTimeout: false,
+        inputModality: 'precision-pointer'
       }
     ]
   },
@@ -115,7 +136,10 @@ export const SCENARIO_PRESETS = {
         estimatedSeconds: 45,
         complexityScore: 2,
         requiresMemoryRecall: false,
-        penalizesInterruptions: false
+        penalizesInterruptions: false,
+        isHighStakes: false,
+        hasHardTimeout: false,
+        inputModality: 'text-entry'
       },
       {
         id: 'preferences-setup',
@@ -125,7 +149,10 @@ export const SCENARIO_PRESETS = {
         estimatedSeconds: 75,
         complexityScore: 3,
         requiresMemoryRecall: false,
-        penalizesInterruptions: true
+        penalizesInterruptions: true,
+        isHighStakes: false,
+        hasHardTimeout: false,
+        inputModality: 'standard'
       },
       {
         id: 'first-action',
@@ -135,7 +162,10 @@ export const SCENARIO_PRESETS = {
         estimatedSeconds: 60,
         complexityScore: 3,
         requiresMemoryRecall: false,
-        penalizesInterruptions: true
+        penalizesInterruptions: true,
+        isHighStakes: false,
+        hasHardTimeout: false,
+        inputModality: 'standard'
       }
     ]
   }

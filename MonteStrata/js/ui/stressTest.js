@@ -320,7 +320,7 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
       content.append(title, meta);
 
       const badge = document.createElement('span');
-      badge.className = 'sample-failure-badge';
+      badge.className = 'pill-btn';
       badge.setAttribute('aria-hidden', 'true');
 
       const badgeLabel = document.createElement('span');
@@ -457,7 +457,7 @@ function renderDemographicChartSection(demographics) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.role = 'tab';
-    btn.className = 'demo-pill-btn';
+    btn.className = 'pill-btn';
     btn.textContent = dim.label;
     btn.addEventListener('click', () => drawDimension(dim.key, btn));
     pills.appendChild(btn);

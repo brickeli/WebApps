@@ -15,7 +15,10 @@ function normalizeSteps(scenario) {
       estimatedSeconds: (scenario?.estimatedMinutes ?? 3) * 60,
       complexityScore: scenario?.complexityScore ?? 3,
       requiresMemoryRecall: false,
-      penalizesInterruptions: true
+      penalizesInterruptions: true,
+      isHighStakes: false,
+      hasHardTimeout: false,
+      inputModality: 'standard'
     }
   ];
 }
@@ -150,6 +153,9 @@ function formatStepTag(step, index) {
   if (step.requiresMemoryRecall) flags.push('memory recall');
   if (step.penalizesInterruptions) flags.push('interruption-sensitive');
   if (step.complexityScore >= 4) flags.push('high complexity');
+  if (step.isHighStakes) flags.push('high-stakes');
+  if (step.hasHardTimeout) flags.push('hard timeout');
+  if (step.inputModality === 'precision-pointer') flags.push('precision input');
 
   const detail = flags.length > 0 ? ` (${flags.join(', ')})` : '';
   return `Step ${stepNum}: ${cleanTitle}${detail}`;
@@ -171,6 +177,8 @@ export function evaluatePersonaAgainstScenario(persona, scenario, overrides = {}
   const urgency = persona.context?.timePressure || '';
   const language = persona.demographics?.primaryLanguage || '';
   const readingLevel = persona.behavioral?.readingLevel || '';
+  const caution = persona.behavioral?.commitmentCaution || '';
+  const hardware = persona.ecosystem?.hardwareOS || '';
 
   const hasVisionConstraint =
     sensory.includes('Low vision') ||
@@ -199,16 +207,6 @@ export function evaluatePersonaAgainstScenario(persona, scenario, overrides = {}
 
   const steps = normalizeSteps(scenario);
   const totalSeconds = steps.reduce((sum, s) => sum + (s.estimatedSeconds || 0), 0);
-
-  if (hasSpottyNetwork && scenario.requiresStableConnection) {
-    frictionPoints += 2;
-    reasons.push('Spotty connection during connected flow');
-  }
-
-  if (bandwidth.includes('2–5 min') && totalSeconds > 180) {
-    frictionPoints += 1;
-    reasons.push('Total flow duration exceeds short burst window');
-  }
 
   let failedAtStep = null;
   let failedAtStepTag = null;
@@ -279,6 +277,36 @@ export function evaluatePersonaAgainstScenario(persona, scenario, overrides = {}
     if (urgency.includes('hard clock') && step.complexityScore >= 3) {
       stepFriction += 1;
       addStepReason(step, stepTag, 'Hard time deadline on complex step');
+    }
+
+    // High-stakes / irreversible actions hit cautious or rushing users differently
+    if (step.isHighStakes && (caution.includes('Triple-checks') || caution.includes('Rushes'))) {
+      stepFriction += 1;
+      addStepReason(step, stepTag, 'High-stakes step conflicts with commitment caution habit');
+    }
+
+    // Hard server-side timeouts penalize interrupted, methodical, or motor-constrained users
+    if (
+      step.hasHardTimeout &&
+      (interruptions.includes('Pulled away every few minutes') ||
+        tech === 'Methodical / Cautious' ||
+        hasMotorConstraint)
+    ) {
+      stepFriction += 1;
+      addStepReason(step, stepTag, 'Hard session timeout pressure during step');
+    }
+
+    // Precision-pointer steps create extra friction for touch/mobile, one-handed, or keyboard-only users
+    if (
+      step.inputModality === 'precision-pointer' &&
+      (hasMotorConstraint ||
+        posture.includes('One-handed') ||
+        posture.includes('Standing or walking') ||
+        hardware.toLowerCase().includes('phone') ||
+        hardware.toLowerCase().includes('mobile'))
+    ) {
+      stepFriction += 1;
+      addStepReason(step, stepTag, 'Precision pointer control is hard on touch/keyboard/moving input');
     }
 
     frictionPoints += stepFriction;
@@ -505,6 +533,9 @@ export function runMonteCarloCohort({
       minTapTargetPx: step.minTapTargetPx,
       requiresMemoryRecall: Boolean(step.requiresMemoryRecall),
       penalizesInterruptions: Boolean(step.penalizesInterruptions),
+      isHighStakes: Boolean(step.isHighStakes),
+      hasHardTimeout: Boolean(step.hasHardTimeout),
+      inputModality: step.inputModality || 'standard',
       stepReasons
     };
   });

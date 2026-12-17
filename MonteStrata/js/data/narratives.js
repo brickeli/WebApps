@@ -4,7 +4,7 @@ const FIRST_NAMES = [
   'Hector', 'Miriam', 'Gabe', 'Linnea',
   'Amara', 'Jonas', 'Mei', 'Caleb', 'Farah', 'Tomas',
   'Zara', 'Rohan', 'Camila', 'Darius', 'Ingrid', 'Samir',
-  'Beatriz', 'Malcolm', 'Ananya', 'Ewan', 'Yuki', 'paloma',
+  'Beatriz', 'Malcolm', 'Ananya', 'Ewan', 'Yuki', 'Paloma',
   'Julian', 'Noor', 'Kieran', 'Sora', 'Elena', 'Idris'
 ];
 
@@ -21,15 +21,27 @@ const LAST_NAMES = [
 const QUOTES_BY_TECH = {
   'Methodical / Cautious': [
     'I like to see exactly what a button will do before I click it.',
-    'Clear labels save me from having to start the whole form over.'
+    'Clear labels save me from having to start the whole form over.',
+    'Show me the total and the next step before you ask me to confirm.',
+    'If there is no confirmation message, I assume it did not go through.',
+    'I would rather read two extra lines of explanation than guess wrong.',
+    'Please do not wipe my inputs just because one field had a typo.'
   ],
   'Everyday Functional': [
     'Give me a straightforward flow and get out of my way.',
-    'If it works smoothly on my phone between errands, I am happy.'
+    'If it works smoothly on my phone between errands, I am happy.',
+    'Just put the most common action where I expect it to be.',
+    'I do not need a tour if the screen is clear, I will figure it out.',
+    'Save my progress automatically so I can pick up later without hassle.',
+    'I just want to get the task done and move on with my day.'
   ],
   'Power User': [
     'Let me scan quickly, use keyboard shortcuts, and skip the fluff.',
-    'Good UI respects my time and never hides key controls.'
+    'Good UI respects my time and never hides key controls.',
+    'Give me sane defaults, bulk actions, and zero unnecessary modals.',
+    'If I have to click three times to reach a setting, it is buried too deep.',
+    'Fast feedback and predictable layouts beat decorative animations every time.',
+    'Let me filter, sort, and jump straight to what I need.'
   ]
 };
 

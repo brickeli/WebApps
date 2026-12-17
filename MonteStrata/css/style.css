@@ -404,7 +404,6 @@ select:hover {
 .identity-priority-value {
   font-size: 0.85rem;
   font-weight: 600;
-  color: rgb(var(--accent-primary));
 }
 
 .persona-quote {
@@ -652,7 +651,7 @@ select:hover {
   color: rgb(var(--status-fail));
 }
 
-.metric-label {
+.metric-label, .demo-bar-label, .funnel-subhead {
   font-size: 0.7rem;
   color: rgb(var(--text-secondary));
   text-transform: uppercase;
@@ -756,15 +755,6 @@ select:hover {
   border-top: 1px solid rgb(var(--border-subtle) / 0.75);
   background: rgb(var(--bg-surface) / 0.65);
   font-size: 0.82rem;
-}
-
-.funnel-subhead {
-  margin: 0 0 0.35rem;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: rgb(var(--text-secondary));
 }
 
 .funnel-subhead:not(:first-child) {
@@ -919,33 +909,6 @@ select:hover {
   min-width: 0;
 }
 
-.sample-failure-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  flex-shrink: 0;
-  padding: 0.35rem 0.7rem;
-  border-radius: 999px;
-  border: 1px solid rgb(var(--accent-primary) / 0.35);
-  background: rgb(var(--bg-subtle) / 0.65);
-  color: rgb(var(--accent-primary));
-  font-size: 0.82rem;
-  font-weight: 700;
-  white-space: nowrap;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-
-.sample-failure-btn:hover .sample-failure-badge {
-  background: rgb(var(--accent-primary));
-  color: rgb(var(--accent-contrast));
-}
-
-.sample-failure-plus {
-  font-size: 0.95rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
 @media (max-width: 640px) {
   .sample-failure-btn {
     flex-direction: column;
@@ -1003,7 +966,7 @@ select:hover {
   margin-bottom: 0.9rem;
 }
 
-.demo-pill-btn {
+.pill-btn {
   min-height: 32px;
   padding: 0.25rem 0.7rem;
   border-radius: 999px;
@@ -1014,12 +977,18 @@ select:hover {
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.demo-pill-btn[aria-selected="true"] {
+.pill-btn[aria-selected="true"] {
   background: rgb(var(--accent-primary));
   color: rgb(var(--accent-contrast));
   border-color: transparent;
+}
+
+.pill-btn:hover {
+  border-color: rgb(var(--accent-primary));
+  color: rgb(var(--accent-primary));
 }
 
 .demo-bar-list {
@@ -1102,10 +1071,6 @@ select:hover {
   background-color: rgb(var(--status-fail) / 1);
 }
 
-.demo-bar-list .cohort-row {
-  margin-bottom: 14px;
-}
-
 .demo-bar-track.cohort-track {
   display: flex;
   align-items: stretch;
@@ -1171,6 +1136,13 @@ select:hover {
   font-weight: 500;
 }
 
+.sr-only {
+  text-align: center;
+  font-size: 0.75rem;
+  margin-bottom: 1rem;
+  color: rgba(var(--text-secondary) / 0.8);
+}
+
 /* ==========================================================================
    7. Responsive Breakpoints
    ========================================================================== */
@@ -1209,5 +1181,19 @@ select:hover {
 @media (max-width: 600px) {
   .stress-metrics {
     grid-template-columns: 1fr;
+  }
+  .topbar {
+    padding: 1rem;
+    display: flex;
+    justify-content: center;
+  }
+  .brand {
+    text-align: center;
+  }
+  .sim-layout, .bento-grid {
+    padding: 0 0.5rem;
+  }
+  .card {
+    padding: 1rem;
   }
 }
