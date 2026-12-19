@@ -2,7 +2,7 @@
 import { generatePersona } from './generator.js';
 import { buildNarrative } from '../data/narratives.js';
 
-function normalizeSteps(scenario) {
+export function normalizeSteps(scenario) {
   if (Array.isArray(scenario?.steps) && scenario.steps.length > 0) {
     return scenario.steps;
   }
@@ -23,7 +23,7 @@ function normalizeSteps(scenario) {
   ];
 }
 
-function applyDesignOverrides(scenario, overrides = {}) {
+export function applyDesignOverrides(scenario, overrides = {}) {
   const baseSteps = normalizeSteps(scenario);
   const hasContrastOverride =
     overrides.minContrast !== undefined &&
@@ -60,7 +60,7 @@ function applyDesignOverrides(scenario, overrides = {}) {
   };
 }
 
-function applyPersonaOverrides(persona, overrides = {}) {
+export function applyPersonaOverrides(persona, overrides = {}) {
   if (!overrides || typeof overrides !== 'object') {
     return persona;
   }
@@ -145,7 +145,7 @@ function applyPersonaOverrides(persona, overrides = {}) {
   return next;
 }
 
-function formatStepTag(step, index) {
+export function formatStepTag(step, index) {
   const stepNum = index + 1;
   const cleanTitle = (step.label || `Step ${stepNum}`).replace(/^\d+\.\s*/, '');
   const flags = [];

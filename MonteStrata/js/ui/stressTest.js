@@ -83,7 +83,7 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
 
   const summary = document.createElement('p');
   summary.className = 'stress-summary';
-  summary.textContent = `${report.scenarioName} · ${report.iterations.toLocaleString()} simulated users (λ = ${report.outlierFactor.toFixed(1)})`;
+  summary.textContent = `${report.scenarioName} · ${report.iterations.toLocaleString()} simulated users (λ = ${report.outlierFactor.toFixed(1)})${report.modeLabel ? ` · ${report.modeLabel}` : ''}`;
   container.appendChild(summary);
 
   const metricsGrid = document.createElement('div');

@@ -184,7 +184,7 @@ input[type="range"] {
 .lock-btn,
 select {
   min-height: 40px;
-  padding: 0.45rem 0.9rem;
+  padding: 0.45rem 0.7rem;
   border-radius: 8px;
   border: 1px solid rgb(var(--border-subtle));
   background: rgb(var(--bg-subtle));
@@ -532,10 +532,7 @@ select:hover {
 }
 
 .field-stack select {
-  min-height: 38px;
-  padding: 0.45rem 0.65rem;
   background: rgb(var(--bg-surface));
-  font-weight: 500;
 }
 
 .steps-preview {
@@ -1090,21 +1087,13 @@ select:hover {
   transition: width 0.25s ease;
 }
 
-.cohort-seg--pass,
-.cohort-seg--fail {
-  color: rgb(var(--accent-contrast));
-}
-
-.cohort-seg--friction {
-  color: rgb(var(--text-primary));
-}
-
 .cohort-seg-label {
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   padding: 0 4px;
+  color: rgb(var(--accent-contrast));
 }
 
 /* ==========================================================================
@@ -1196,4 +1185,53 @@ select:hover {
   .card {
     padding: 1rem;
   }
+}
+
+/* Identity header quick-lock pills */
+.identity-header + .identity-locks {
+  margin-top: -0.4rem;
+}
+
+.identity-locks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.identity-lock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--border-subtle));
+  background: rgb(var(--bg-surface));
+  color: rgb(var(--text-secondary));
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.identity-lock-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.identity-lock-btn:hover {
+  background: rgb(var(--bg-subtle));
+  color: rgb(var(--text-primary));
+}
+
+.identity-lock-btn[aria-pressed="true"] {
+  color: rgb(var(--accent-primary));
+  background: rgb(var(--accent-primary) / 0.1);
+  border-color: rgb(var(--accent-primary) / 0.45);
+}
+
+.identity-lock-btn:focus-visible {
+  outline: 2px solid rgb(var(--focus-ring));
+  outline-offset: 2px;
 }

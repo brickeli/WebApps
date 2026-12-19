@@ -1,7 +1,10 @@
 // js/simulationMain.js
 import { SCENARIO_PRESETS, applyScenarioOverrides } from './data/scenarios.js';
-import { runMonteCarloCohort } from './engine/monteCarlo.js';
+import { runMonteCarloCohort } from './engine/monteCarloV2.js';
 import { renderStressTestResults } from './ui/stressTest.js';
+import { renderAnalytics } from './ui/analytics.js';
+import { initResultTabs } from './ui/resultTabs.js';
+import { initSimMode, getSimModeConfig } from './ui/simMode.js';
 
 const THEME_STORAGE_KEY = 'ux_persona_theme';
 const INSPECT_STORAGE_KEY = 'ux_persona_inspect_candidate';
@@ -157,6 +160,11 @@ function handleInspectFailure(persona) {
 }
 
 function executeSimulation() {
+  const modeCfg = getSimModeConfig();
+  if (modeCfg.error) {
+    announce(modeCfg.error);
+    return;
+  }
   const overrides = getOverrideState();
   const scenario = getActiveScenario();
   const iterations = Number.parseInt(els.cohortSizeSelect?.value || '1000', 10) || 1000;
@@ -166,7 +174,9 @@ function executeSimulation() {
   const report = runMonteCarloCohort({
     iterations,
     outlierFactor,
-    locks: {},
+    locks: modeCfg.locks,
+    personas: modeCfg.personas,
+    modeLabel: modeCfg.label,
     overrides,
     scenario
   });
@@ -174,6 +184,7 @@ function executeSimulation() {
   renderStressTestResults(report, {
     onInspectFailure: handleInspectFailure
   });
+  renderAnalytics(report);
 
   announce(
     `Simulated ${iterations} personas for ${report.scenarioName}: ${report.rates.pass}% passed, ${report.rates.friction}% friction, ${report.rates.fail}% failed.`
@@ -182,6 +193,8 @@ function executeSimulation() {
 
 function init() {
   initTheme();
+  initResultTabs();
+  initSimMode();
   initOutlierControl();
   populateScenarioSelect();
   renderScenarioPreview();

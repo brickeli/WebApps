@@ -45,6 +45,37 @@ function createLockIcon(isLocked) {
   return svg;
 }
 
+/**
+ * Quick-lock pills for the identity header. Each pill toggles one lock key.
+ * Age uses 'demographics.age'; the toggle handler locks the matching age group too.
+ */
+const HEADER_LOCKS = [
+  ['Profession', 'demographics.occupation'],
+  ['Age', 'demographics.age'],
+  ['Location', 'demographics.nationality'],
+  ['Priority', 'demographics.primaryPriority']
+];
+
+function renderHeaderLocks({ locks = {}, onToggleLock } = {}) {
+  if (typeof onToggleLock !== 'function') return null;
+  const row = document.createElement('div');
+  row.className = 'identity-locks';
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', 'Lock identity attributes');
+
+  for (const [label, key] of HEADER_LOCKS) {
+    const isLocked = Boolean(locks[key]);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'identity-lock-btn';
+    btn.setAttribute('aria-pressed', String(isLocked));
+    btn.append(createLockIcon(isLocked), document.createTextNode(`${isLocked ? 'Unlock' : 'Lock'} ${label}`));
+    btn.addEventListener('click', () => onToggleLock(key));
+    row.appendChild(btn);
+  }
+  return row;
+}
+
 function renderKeyValueList(entries, { locks = {}, onToggleLock } = {}) {
   const list = document.createElement('dl');
   list.className = 'meta-list';
@@ -161,7 +192,7 @@ export function renderPersonaDossier(persona, { locks = {}, onToggleLock } = {})
   );
 
   narrativeGroup.append(quoteEl, bioEl, scenarioEl);
-  identityEl.append(headerRow, narrativeGroup, demoList);
+  identityEl.append(headerRow, ...[renderHeaderLocks(lockOpts)].filter(Boolean), narrativeGroup, demoList);
 
   // 2. Accessibility & Cognitive Load Card
   a11yEl.replaceChildren(

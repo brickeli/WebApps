@@ -4,10 +4,11 @@ import { buildNarrative } from './data/narratives.js';
 import { renderPersonaDossier } from './ui/renderer.js';
 import { initTheme, applyTheme } from './ui/theme.js';
 import { loadSavedPersonas, persistSavedPersonas, renderPersonaTabs } from './ui/tabs.js';
+import { loadLocks, persistLocks } from './data/lockStore.js';
 
 const state = {
   outlierFactor: 1.0,
-  locks: {},
+  locks: loadLocks(),
   livePersona: null,
   savedPersonas: loadSavedPersonas(),
   activeTabId: 'live'
@@ -22,20 +23,27 @@ function handleToggleLock(lockKey) {
   const displayed = getDisplayedPersona();
   if (!lockKey || !displayed) return;
 
+  // Locking an exact age also locks its age group, because occupation, education and
+  // salary are sampled conditionally on the group and would otherwise disagree with the age.
+  const lockKeys = lockKey === 'demographics.age' ? ['demographics.ageGroup', 'demographics.age'] : [lockKey];
+
   const isCurrentlyLocked =
     Object.hasOwn(state.locks, lockKey) &&
     state.locks[lockKey] !== null &&
     state.locks[lockKey] !== undefined;
 
   if (isCurrentlyLocked) {
-    delete state.locks[lockKey];
+    lockKeys.forEach((k) => delete state.locks[k]);
   } else {
-    const value = lockKey.split('.').reduce((acc, key) => acc?.[key], displayed);
-    if (value !== undefined) {
-      state.locks[lockKey] = value;
-    }
+    lockKeys.forEach((k) => {
+      const value = k.split('.').reduce((acc, key) => acc?.[key], displayed);
+      if (value !== undefined) {
+        state.locks[k] = value;
+      }
+    });
   }
 
+  persistLocks(state.locks); // lets the Monte Carlo Lab apply the same locks
   syncUI();
 }
 

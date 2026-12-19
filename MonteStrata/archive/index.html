@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%230f172a' stroke='url(%23g)' stroke-width='3'/%3E%3Cpath d='M12 14V50H52' fill='none' stroke='url(%23g)' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M15 47C22 47 26 20 33 20C40 20 44 47 51 47' fill='none' stroke='url(%23g)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='33' y1='17' x2='33' y2='47' stroke='%2338bdf8' stroke-width='2' stroke-dasharray='2.5 2.5'/%3E%3Cline x1='26' y1='29' x2='26' y2='47' stroke='%23818cf8' stroke-width='1.75' stroke-dasharray='2 2.5' opacity='0.8'/%3E%3Cline x1='40' y1='29' x2='40' y2='47' stroke='%23818cf8' stroke-width='1.75' stroke-dasharray='2 2.5' opacity='0.8'/%3E%3Ccircle cx='21' cy='35' r='2.2' fill='%2338bdf8'/%3E%3Ccircle cx='46' cy='27' r='2.2' fill='%2334d399'/%3E%3Ccircle cx='48' cy='36' r='2.2' fill='%23f59e0b'/%3E%3C/svg%3E">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MonteStrata - UX Persona Generator</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('ux_persona_theme');
+          if (t === 'light' || t === 'dark' || t === 'high-contrast') {
+            document.documentElement.setAttribute('data-theme', t);
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          } else {
+            document.documentElement.setAttribute('data-theme', 'light');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-dossier">Skip to persona dossier</a>
+
+    <header class="topbar">
+      <div class="brand">
+        <h1>MonteStrata</h1>
+        <p class="subtitle">Conditional UX Persona & Trait Distribution Engine</p>
+      </div>
+
+      <nav class="app-nav" aria-label="Primary workspace views">
+        <a href="index.html" class="nav-pill" aria-current="page">Persona Generator</a>
+        <a href="simulation.html" class="nav-pill">Monte Carlo Lab</a>
+      </nav>
+
+      <div class="controls" role="region" aria-label="Generation controls">
+        <label class="control-group" for="theme-select">
+          <span>Theme</span>
+          <select id="theme-select">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="high-contrast">High Contrast</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <nav class="persona-tabs-bar" aria-label="Persona workspace tabs">
+      <div class="persona-tabs-row">
+        <div id="persona-tablist" class="persona-tablist" role="tablist">
+          <button
+            id="tab-live"
+            type="button"
+            role="tab"
+            class="persona-tab"
+            aria-selected="true"
+            data-tab-id="live"
+          >
+            Live Generator
+          </button>
+        </div>
+        <label class="control-group" for="outlier-slider">
+          <span>Outlier (&lambda;): <strong id="outlier-value">1.0</strong></span>
+          <input id="outlier-slider" type="range" min="1" max="2.5" step="0.1" value="1.0" />
+        </label>
+        <button id="save-persona-btn" type="button" class="btn-secondary">Save Persona</button>
+      </div>
+    </nav>
+
+    <main id="main-dossier" class="bento-grid" tabindex="-1">
+      <div id="persona-builder-host" class="builder-host" hidden></div>
+      <section class="card card-span-2" aria-labelledby="identity-heading">
+        <div class="card-header">
+          <h2 id="identity-heading">Identity &amp; Narrative</h2>
+        </div>
+        <div id="identity-content"></div>
+      </section>
+
+      <section class="card" aria-labelledby="a11y-heading">
+        <div class="card-header">
+          <h2 id="a11y-heading">Accessibility &amp; Load</h2>
+        </div>
+        <div id="a11y-content"></div>
+      </section>
+
+      <section class="card" aria-labelledby="tech-heading">
+        <div class="card-header">
+          <h2 id="tech-heading">Tech Ecosystem</h2>
+        </div>
+        <div id="tech-content"></div>
+      </section>
+
+      <section class="card card-span-2" aria-labelledby="behavior-heading">
+        <h2 id="behavior-heading">Behavioral &amp; Situational Context</h2>
+        <div id="behavior-content"></div>
+      </section>
+    </main>
+    <div id="status-announcer" class="sr-only" aria-live="polite"></div>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

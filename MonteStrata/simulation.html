@@ -21,6 +21,7 @@
     </script>
     <link rel="stylesheet" href="css/tokens.css" />
     <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/analytics.css" />
   </head>
   <body>
     <a class="skip-link" href="#sim-workspace">Skip to Monte Carlo simulation</a>
@@ -149,6 +150,16 @@
             <input id="outlier-slider" type="range" min="1" max="2.5" step="0.1" value="1.0" />
           </label>
 
+          <label class="field-stack" for="sim-mode">
+            <span>Simulation Mode</span>
+            <select id="sim-mode">
+              <option value="standard" selected>Standard simulation</option>
+              <option value="locks">Use locked attributes</option>
+              <option value="saved">Use saved personas</option>
+            </select>
+          </label>
+          <div id="sim-mode-detail" class="sim-mode-detail" aria-live="polite"></div>
+
           <button id="run-stress-btn" type="button" class="btn-primary">Run Cohort Simulation</button>
         </div>
       </aside>
@@ -159,8 +170,24 @@
           <h2 id="results-heading">Cohort Stress-Test Results</h2>
         </div>
 
-        <div id="stress-results" class="stress-results" aria-live="polite">
-          <p class="muted-note">Select a use case on the left, adjust any design overrides, and run a cohort simulation.</p>
+        <div id="result-tablist" class="result-tablist" role="tablist" aria-label="Result views">
+          <button type="button" role="tab" id="tab-cohort" class="result-tab" aria-selected="true" aria-controls="panel-cohort">Cohort Stress-Test</button>
+          <button type="button" role="tab" id="tab-process" class="result-tab" aria-selected="false" aria-controls="panel-process">Process Metrics</button>
+          <button type="button" role="tab" id="tab-fix" class="result-tab" aria-selected="false" aria-controls="panel-fix">Fix Impact</button>
+        </div>
+
+        <div id="panel-cohort" role="tabpanel" aria-labelledby="tab-cohort" tabindex="0">
+          <div id="stress-results" class="stress-results" aria-live="polite">
+            <p class="muted-note">Select a use case on the left, adjust any design overrides, and run a cohort simulation.</p>
+          </div>
+        </div>
+
+        <div id="panel-process" role="tabpanel" aria-labelledby="tab-process" tabindex="0" hidden>
+          <div id="analytics-results" class="analytics-results" aria-live="polite"></div>
+        </div>
+
+        <div id="panel-fix" role="tabpanel" aria-labelledby="tab-fix" tabindex="0" hidden>
+          <div id="fix-results" class="analytics-results" aria-live="polite"></div>
         </div>
 
         <footer class="stress-sources">
