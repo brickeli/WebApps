@@ -21,12 +21,12 @@
 .an-na { color: rgb(var(--text-secondary)); }
 .analytics-results svg text { fill: rgb(var(--text-secondary)); font-size: 11px; }
 .analytics-results svg .an-ink { fill: rgb(var(--text-primary)); }
-.an-bar, .an-pos { fill: rgb(var(--accent-primary)); opacity: .85; }
+.an-bar, .an-pos { fill: rgb(var(--accent-color)); opacity: .85; }
 .an-neg { fill: rgb(var(--status-fail)); opacity: .85; }
 .an-axis { stroke: rgb(var(--border-subtle)); }
 .an-mark { stroke: rgb(var(--status-warning)); stroke-dasharray: 4 3; }
 .an-track { height: 12px; background: rgb(var(--bg-subtle)); border-radius: 6px; overflow: hidden; }
-.an-track i { display: block; height: 100%; background: rgb(var(--accent-primary)); }
+.an-track i { display: block; height: 100%; background: rgb(var(--accent-color)); }
 .an-cause { display: grid; grid-template-columns: minmax(140px, 2fr) 1.4fr 40px; gap: .6rem; align-items: center; font-size: .82rem; margin: .4rem 0; }
 .an-cause b { text-align: right; }
 .an-fix { display: grid; grid-template-columns: minmax(160px, 2.2fr) 1.6fr 80px; gap: .75rem; align-items: center; margin: .5rem 0; font-size: .85rem; }
@@ -37,12 +37,12 @@
 .result-tablist { display: flex; gap: .25rem; border-bottom: 1px solid rgb(var(--border-subtle)); margin: 0 0 1rem; }
 .result-tab { appearance: none; background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: .6rem 1rem; font: inherit; font-weight: 600; color: rgb(var(--text-secondary)); cursor: pointer; border-radius: 6px 6px 0 0; }
 .result-tab:hover { color: rgb(var(--text-primary)); background: rgb(var(--bg-subtle)); }
-.result-tab[aria-selected="true"] { color: rgb(var(--accent-primary)); border-bottom-color: rgb(var(--accent-primary)); }
+.result-tab[aria-selected="true"] { color: rgb(var(--action-primary)); border-bottom-color: rgb(var(--action-primary)); }
 .result-tab:focus-visible, [role="tabpanel"]:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: 2px; }
 .analytics-results h3:first-child { margin-top: 0; }
 .an-bar-drop { fill: rgb(var(--status-warning)); opacity: .9; }
 .an-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 .3rem 0 .1rem; vertical-align: -1px; }
-.an-key-ok { background: rgb(var(--accent-primary)); }
+.an-key-ok { background: rgb(var(--accent-color)); }
 .an-key-drop { background: rgb(var(--status-warning)); }
 
 /* Simulation mode selector */

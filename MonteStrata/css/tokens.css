@@ -7,7 +7,8 @@
   --text-primary: 20 24 31;
   --text-secondary: 82 92 108;
   --border-subtle: 214 220 229;
-  --accent-primary: 24 92 214;
+  --action-primary: 24 92 214;
+  --accent-color: 109 40 217;
   --accent-contrast: 255 255 255;
   --focus-ring: 24 92 214;
   --status-success: 21 128 61;
@@ -22,7 +23,8 @@
   --text-primary: 240 244 248;
   --text-secondary: 158 169 186;
   --border-subtle: 46 55 70;
-  --accent-primary: 96 165 250;
+  --action-primary: 96 165 250;
+  --accent-color: 167 139 250;
   --accent-contrast: 12 16 24;
   --focus-ring: 147 197 253;
   --status-success: 74 222 128;
@@ -37,7 +39,8 @@
   --text-primary: 255 255 255;
   --text-secondary: 230 230 230;
   --border-subtle: 255 255 255;
-  --accent-primary: 255 221 0;
+  --action-primary: 255 221 0;
+  --accent-color: 83 219 255;
   --accent-contrast: 0 0 0;
   --focus-ring: 255 221 0;
   --status-success: 44 237 118;
