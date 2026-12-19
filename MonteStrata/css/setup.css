@@ -20,6 +20,8 @@
   .setup-intro h2:focus, .results-bar h2:focus { outline: none; }
   .setup-card .card-header h3 { display: flex; align-items: center; gap: 0.6rem;}
 
+  .setup-card { display: flex; flex-direction: column; gap: 1rem;}
+
   .step-num {
     display: inline-flex;
     align-items: center;
@@ -54,6 +56,8 @@
   }
 
   /* Scenario Cards */
+  .scenario-builder {display: flex; flex-direction: column; gap: 1rem;}
+
   .scenario-cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -109,17 +113,16 @@
     gap: 1rem;
     flex-wrap: wrap;
     align-items: flex-start;
-    margin-bottom: 0.75rem;
   }
   .sb-head .muted-note { margin: 0; }
   .sb-head-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .sb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; }
+  .sb-grid { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 0.75rem; }
   .sb-top { grid-template-columns: 1fr 2fr; }
   .sb-wide { grid-column: span 2; }
   .sb-field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.82rem; font-weight: 600; }
   .sb-field small { font-weight: 400; color: rgb(var(--text-secondary)); }
-  .sb-check { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; margin: 0.5rem 1rem 0.25rem 0; cursor: pointer; }
-  .sb-steps { display: grid; gap: 0.75rem; margin: 0.75rem 0; }
+  .sb-check { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; margin-right: 1rem; cursor: pointer; }
+  .sb-steps { display: grid; gap: 0.75rem;}
 
   .step-editor {
     margin: 0;
@@ -129,10 +132,12 @@
     background: rgb(var(--bg-subtle) / 0.5);
   }
   .step-editor legend { padding: 0 0.4rem; font-weight: 700; font-size: 0.85rem; }
-  .sb-checks { margin-top: 0.25rem; }
+  .sb-checks { margin-top: 1rem; }
   .sb-step-actions { display: flex; gap: 0.4rem; justify-content: flex-end; margin-top: 0.5rem; }
   .sb-step-actions button { min-height: 32px; padding: 0.2rem 0.6rem; font-size: 0.8rem; }
   .sb-add { margin-top: 0.25rem; }
+
+  .sb-check input, .fx-control input, .fx-steps td input {height:18px; width:18px;}
 
   /* Results Bar & Fix Lab */
   .results-bar .muted-note { margin: 0.15rem 0 0; }
