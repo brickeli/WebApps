@@ -656,7 +656,7 @@ select:hover {
 }
 
 .metric-value {
-  font-size: 1.35rem;
+  font-size: 1.6rem;
   color: rgb(var(--text-primary));
 }
 

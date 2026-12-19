@@ -1,11 +1,8 @@
 /* css/analytics.css — process-model analytics panels; uses the shared RGB theme tokens */
 .analytics-results { margin-top: 1.5rem; }
-.analytics-results h3 { margin: 1.5rem 0 .5rem; }
-.analytics-results h4 { margin: 1rem 0 .4rem; font-size: .9rem; color: rgb(var(--text-secondary)); }
 .an-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; }
 .an-kpi { background: rgb(var(--bg-subtle)); border: 1px solid rgb(var(--border-subtle)); border-radius: 10px; padding: .75rem .9rem; display: flex; flex-direction: column; gap: .15rem; }
-.an-kpi span, .an-kpi small, .an-note { color: rgb(var(--text-secondary)); font-size: .8rem; }
-.an-kpi strong { font-size: 1.6rem; letter-spacing: -.02em; }
+.an-kpi small, .an-note { color: rgb(var(--text-secondary)); font-size: .8rem; }
 .an-note { margin: .5rem 0; }
 .an-select { display: inline-flex; gap: .5rem; align-items: center; font-size: .85rem; margin-bottom: .5rem; }
 .an-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem 1.5rem; }
@@ -39,7 +36,6 @@
 .result-tab:hover { color: rgb(var(--text-primary)); background: rgb(var(--bg-subtle)); }
 .result-tab[aria-selected="true"] { color: rgb(var(--action-primary)); border-bottom-color: rgb(var(--action-primary)); }
 .result-tab:focus-visible, [role="tabpanel"]:focus-visible { outline: 2px solid rgb(var(--focus-ring)); outline-offset: 2px; }
-.analytics-results h3:first-child { margin-top: 0; }
 .an-bar-drop { fill: rgb(var(--status-warning)); opacity: .9; }
 .an-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 .3rem 0 .1rem; vertical-align: -1px; }
 .an-key-ok { background: rgb(var(--accent-color)); }

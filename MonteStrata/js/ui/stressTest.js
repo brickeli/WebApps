@@ -90,7 +90,7 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
   metricsGrid.className = 'stress-metrics';
 
   const cards = [
-    ['Passed', `${report.rates.pass}%`, 'metric-box--pass'],
+    ['Passed / No Issues', `${report.rates.pass}%`, 'metric-box--pass'],
     ['High Friction', `${report.rates.friction}%`, 'metric-box--warn'],
     ['Failed / Drop-off', `${report.rates.fail}%`, 'metric-box--fail']
   ];
@@ -141,7 +141,7 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
 
       const failBadge = document.createElement('span');
       failBadge.className = 'funnel-stat funnel-stat--fail';
-      failBadge.textContent = `${step.failPct}% fail (${step.count.toLocaleString()})`;
+      failBadge.textContent = `${step.failPct}% drop (${step.count.toLocaleString()})`;
 
       const successBadge = document.createElement('span');
       successBadge.className = 'funnel-stat funnel-stat--pass';
@@ -177,7 +177,7 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
       } else {
         const noFailMsg = document.createElement('p');
         noFailMsg.className = 'muted-note funnel-note';
-        noFailMsg.textContent = `0% of the ${step.enteredCount.toLocaleString()} personas reaching this step dropped off here.`;
+        noFailMsg.textContent = `0% of the ${step.enteredCount.toLocaleString()} personas reaching this step failed.`;
         panel.appendChild(noFailMsg);
       }
 

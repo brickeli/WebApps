@@ -71,10 +71,10 @@ export function renderAnalytics(report) {
   root.innerHTML = `
     <h3>Process Metrics${report.modeLabel ? ` <small class="an-mode">${esc(report.modeLabel)}</small>` : ''}</h3>
     <div class="an-kpis">
-      <div class="an-kpi"><span>Completion</span><strong>${P1(a.completion)}</strong><small>95% CI ${P1(a.ci[0])} – ${P1(a.ci[1])}</small></div>
-      <div class="an-kpi"><span>Clean pass (no errors)</span><strong>${P1(a.cleanPass)}</strong><small>${P1(a.completion - a.cleanPass)} finished after errors</small></div>
-      <div class="an-kpi"><span>Time on task (median)</span><strong>${fmtT(a.time.p50)}</strong><small>p90 ${fmtT(a.time.p90)} · completed runs</small></div>
-      <div class="an-kpi"><span>Errors per run</span><strong>${a.meanErrors.toFixed(2)}</strong><small>seed ${a.seed} · up to ${a.maxAttempts} tries/step</small></div>
+      <div class="an-kpi"><span class="metric-label">Completion</span><strong class="metric-value">${P1(a.completion)}</strong><small>95% CI ${P1(a.ci[0])} – ${P1(a.ci[1])}</small></div>
+      <div class="an-kpi"><span class="metric-label">No errors</span><strong class="metric-value">${P1(a.cleanPass)}</strong><small>${P1(a.completion - a.cleanPass)} finished after errors</small></div>
+      <div class="an-kpi"><span class="metric-label">Time on task (median)</span><strong class="metric-value">${fmtT(a.time.p50)}</strong><small>p90 ${fmtT(a.time.p90)} · completed runs</small></div>
+      <div class="an-kpi"><span class="metric-label">Errors per run</span><strong class="metric-value">${a.meanErrors.toFixed(2)}</strong><small>seed ${a.seed} · up to ${a.maxAttempts} tries/step</small></div>
     </div>
     <p class="an-note">Pass = finished with no errors · High friction = finished after one or more failed attempts · Failed = abandoned or ran out of attempts.${topSeg ? ` Weakest sensory/motor group: <strong>${esc(topSeg.label)}</strong> (${P0(topSeg.completion)} complete).` : ''}</p>
 
