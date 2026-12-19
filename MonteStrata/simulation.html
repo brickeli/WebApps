@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="css/tokens.css" />
     <link rel="stylesheet" href="css/style.css" />
     <link rel="stylesheet" href="css/analytics.css" />
+    <link rel="stylesheet" href="css/setup.css" />
   </head>
   <body>
     <a class="skip-link" href="#sim-workspace">Skip to Monte Carlo simulation</a>
@@ -49,65 +50,59 @@
       </div>
     </header>
 
-    <main id="sim-workspace" class="sim-layout" tabindex="-1">
-      <!-- Left Column: Use-Case Scenario Blueprint & Parameter Overrides -->
-      <aside class="card sim-config-card" aria-labelledby="usecase-heading">
-        <div class="card-header">
-          <h2 id="usecase-heading">Use-Case Flow Blueprint</h2>
+    <main id="sim-workspace" class="sim-main" tabindex="-1">
+      <!-- Screen 1: simulation setup -->
+      <section id="screen-setup" class="setup-screen" aria-labelledby="setup-heading">
+        <div class="setup-intro">
+          <div>
+            <h2 id="setup-heading" tabindex="-1">Set up your simulation</h2>
+            <p class="muted-note">Choose a use case, adjust it if you like, then decide who to test it on. Design fixes are tested after the run, in the Fix Impact tab.</p>
+          </div>
+          <button id="back-to-results-btn" type="button" class="btn-secondary" hidden>Back to last results</button>
         </div>
 
-        <div class="sim-form-stack">
-          <label class="field-stack" for="scenario-select">
-            <span>Use-Case Presets</span>
-            <select id="scenario-select"></select>
-            <p id="scenario-summary" class="muted-note"></p>
-            <span>Use-Case Steps</span>
-            <div id="scenario-steps-preview" class="steps-preview" aria-label="Scenario step breakdown"></div>
-          </label>
+        <section class="card setup-card" aria-labelledby="setup-1-heading">
+          <div class="card-header"><h3 id="setup-1-heading"><span class="step-num" aria-hidden="true">1</span>Choose a use case</h3></div>
+          <div id="scenario-cards" class="scenario-cards" role="radiogroup" aria-label="Use cases"></div>
+        </section>
 
-          <fieldset class="override-fieldset">
-            <legend>Test Design Fixes ("What-If" Overrides)</legend>
+        <section class="card setup-card" aria-labelledby="setup-2-heading">
+          <div class="card-header"><h3 id="setup-2-heading"><span class="step-num" aria-hidden="true">2</span>Review and customize the flow</h3></div>
+          <div id="scenario-builder" class="scenario-builder"></div>
+        </section>
 
-            <label class="field-stack" for="override-contrast">
-              <span>Minimum Contrast Ratio: <strong id="contrast-val">Preset</strong></span>
-              <select id="override-contrast">
-                <option value="preset">Use Scenario Preset</option>
-                <option value="3.5">3.5 : 1 (Low contrast)</option>
-                <option value="4.5">4.5 : 1 (WCAG AA)</option>
-                <option value="7.0">7.0 : 1 (WCAG AAA)</option>
+        <section class="card setup-card" aria-labelledby="setup-3-heading">
+          <div class="card-header"><h3 id="setup-3-heading"><span class="step-num" aria-hidden="true">3</span>Who to test</h3></div>
+          <div class="setup-grid">
+            <label class="field-stack" for="sim-mode">
+              <span>Simulation Mode</span>
+              <select id="sim-mode">
+                <option value="standard" selected>Standard Simulation</option>
+                <option value="locks">Use Locked Attributes</option>
+                <option value="saved">Use Saved Personas</option>
               </select>
             </label>
-
-            <label class="field-stack" for="override-tap">
-              <span>Minimum Tap Target: <strong id="tap-val">Preset</strong></span>
-              <select id="override-tap">
-                <option value="preset">Use Scenario Preset</option>
-                <option value="36">36px (Compact)</option>
-                <option value="44">44px (WCAG / Apple HIG)</option>
-                <option value="48">48px (Material Recommended)</option>
+            <label class="field-stack" for="cohort-size-select">
+              <span>Cohort Size (N)</span>
+              <select id="cohort-size-select">
+                <option value="500">N = 500</option>
+                <option value="1000" selected>N = 1,000</option>
+                <option value="2500">N = 2,500</option>
+                <option value="5000">N = 5,000</option>
               </select>
             </label>
-
-            <label class="field-stack" for="override-text-size">
-              <span>Text Size</span>
-              <select id="override-text-size">
-                <option value="inherit" selected>Persona Default</option>
-                <option value="small">Small / Fine print</option>
-                <option value="regular">Regular</option>
-                <option value="large">Large / Enlarged</option>
-              </select>
+            <label class="field-stack" for="outlier-slider">
+              <span>Outlier (&lambda;): <strong id="outlier-value">1.0</strong></span>
+              <input id="outlier-slider" type="range" min="1" max="2.5" step="0.1" value="1.0" />
             </label>
+          </div>
+          <div id="sim-mode-detail" class="sim-mode-detail" aria-live="polite"></div>
+        </section>
 
-            <label class="field-stack" for="override-reading-level">
-              <span>Content Readability</span>
-              <select id="override-reading-level">
-                <option value="inherit" selected>Persona Default</option>
-                <option value="plain">Plain / Accessible copy</option>
-                <option value="standard">Standard copy</option>
-                <option value="dense">Dense / Jargon-heavy copy</option>
-              </select>
-            </label>
-
+        <section class="card setup-card" aria-labelledby="setup-4-heading">
+          <div class="card-header"><h3 id="setup-4-heading"><span class="step-num" aria-hidden="true">4</span>Test conditions</h3></div>
+          <p class="muted-note">Conditions the flow is tested under. Leave on “Persona Default” to let each simulated person bring their own.</p>
+          <div class="setup-grid">
             <label class="field-stack" for="override-connectivity">
               <span>Connectivity / Network</span>
               <select id="override-connectivity">
@@ -118,7 +113,6 @@
                 <option value="dead-zones">Dead Zones / Spotty</option>
               </select>
             </label>
-
             <label class="field-stack" for="override-time-pressure">
               <span>Time Pressure</span>
               <select id="override-time-pressure">
@@ -128,45 +122,25 @@
                 <option value="hard-clock">Hard clock / Strict deadline</option>
               </select>
             </label>
-            <label class="checkbox-row" for="override-offline-save">
-              <input id="override-offline-save" type="checkbox" />
-              <span>Enable autosave &amp; offline resilience</span>
-            </label>
-          </fieldset>
+          </div>
+        </section>
 
-          <label class="field-stack" for="outlier-slider">
-            <span>Outlier (&lambda;): <strong id="outlier-value">1.0</strong></span>
-            <input id="outlier-slider" type="range" min="1" max="2.5" step="0.1" value="1.0" />
-          </label>
-
-          <label class="field-stack" for="cohort-size-select">
-            <span>Cohort Size (N)</span>
-            <select id="cohort-size-select">
-              <option value="500">N = 500</option>
-              <option value="1000" selected>N = 1,000</option>
-              <option value="2500">N = 2,500</option>
-              <option value="5000">N = 5,000</option>
-            </select>
-          </label>
-
-          <label class="field-stack" for="sim-mode">
-            <span>Simulation Mode</span>
-            <select id="sim-mode">
-              <option value="standard" selected>Standard Simulation</option>
-              <option value="locks">Use Locked Attributes</option>
-              <option value="saved">Use Saved Personas</option>
-            </select>
-          </label>
-          <div id="sim-mode-detail" class="sim-mode-detail" aria-live="polite"></div>
-
-          <button id="run-stress-btn" type="button" class="btn-primary">Run Cohort Simulation</button>
+        <div class="setup-actions">
+          <button id="run-stress-btn" type="button" class="btn-primary">Run Simulation</button>
         </div>
-      </aside>
+      </section>
 
-      <!-- Right Column: Simulation Output, Step Funnel & Demographics -->
-      <section class="card sim-results-card" aria-labelledby="results-heading">
-        <div class="card-header">
-          <h2 id="results-heading">Cohort Stress-Test Results</h2>
+      <!-- Screen 2: results -->
+      <section id="screen-results" class="card sim-results-card" aria-labelledby="results-heading" hidden>
+        <div class="card-header results-bar">
+          <div>
+            <h2 id="results-heading" tabindex="-1">Simulation Results</h2>
+            <p id="results-context" class="muted-note"></p>
+          </div>
+          <div class="results-actions">
+            <button id="edit-setup-btn" type="button" class="btn-secondary">Edit setup</button>
+            <button id="rerun-btn" type="button" class="btn-primary">Re-run</button>
+          </div>
         </div>
 
         <div id="result-tablist" class="result-tablist" role="tablist" aria-label="Result views">
@@ -176,9 +150,7 @@
         </div>
 
         <div id="panel-cohort" role="tabpanel" aria-labelledby="tab-cohort" tabindex="0">
-          <div id="stress-results" class="stress-results" aria-live="polite">
-            <p class="muted-note">Select a use case on the left, adjust any design overrides, and run a cohort simulation.</p>
-          </div>
+          <div id="stress-results" class="stress-results" aria-live="polite"></div>
         </div>
 
         <div id="panel-process" role="tabpanel" aria-labelledby="tab-process" tabindex="0" hidden>
@@ -186,7 +158,7 @@
         </div>
 
         <div id="panel-fix" role="tabpanel" aria-labelledby="tab-fix" tabindex="0" hidden>
-          <div id="fix-results" class="analytics-results" aria-live="polite"></div>
+          <div id="fix-results" class="analytics-results"></div>
         </div>
 
         <footer class="stress-sources">

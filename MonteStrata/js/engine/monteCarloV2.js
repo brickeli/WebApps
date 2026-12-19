@@ -224,3 +224,87 @@ export function runFixImpact(report, { maxN = 3000 } = {}) {
   out.global.sort((a, c) => c.lift - a.lift); out.steps.sort((a, c) => c.lift - a.lift);
   return out;
 }
+
+
+// ---------------------------------------------------------------------------------------------
+// What-if lab: simulate hand-tuned design fixes against the baseline on identical personas and
+// identical random draws. Differences are therefore caused by the changes, not sampling noise.
+// ---------------------------------------------------------------------------------------------
+
+const DESIGN_KEYS = ['minContrast', 'minTapTarget', 'textSize', 'readingLevel', 'offlineResilience'];
+
+/** Applies one step's hand edits on top of the (already globally-overridden) step. */
+function applyStepEdit(step, edit) {
+  if (!edit) return step;
+  const next = { ...step };
+  const contrast = Number(edit.contrast), tap = Number(edit.tap), cx = Number(edit.complexity);
+  if (edit.contrast !== '' && edit.contrast != null && Number.isFinite(contrast) && contrast > 0) next.minContrastRatio = contrast;
+  if (edit.tap !== '' && edit.tap != null && Number.isFinite(tap) && tap > 0) next.minTapTargetPx = tap;
+  if (edit.complexity !== '' && edit.complexity != null && Number.isFinite(cx) && cx >= 1 && cx <= 5) next.complexityScore = cx;
+  if (edit.noRecall) next.requiresMemoryRecall = false;
+  if (edit.noInterrupt) next.penalizesInterruptions = false;
+  if (edit.noTimeout) next.hasHardTimeout = false;
+  return next;
+}
+
+function summarizeRun(sim, rawPersonas) {
+  const { n, steps } = sim, m = steps.length;
+  let done = 0, clean = 0, errors = 0;
+  const times = [], reach = new Array(m).fill(0), drop = new Array(m).fill(0);
+  for (let i = 0; i < n; i++) {
+    const o = sim.out[i], last = o === 0 ? m - 1 : sim.stop[i];
+    errors += sim.errors[i];
+    if (o === 0) { done++; times.push(sim.time[i]); if (sim.errors[i] === 0) clean++; }
+    else drop[sim.stop[i]]++;
+    for (let s = 0; s <= last; s++) reach[s]++;
+  }
+  times.sort((a, b) => a - b);
+  return {
+    completion: done / n, clean: clean / n, fail: 1 - done / n, meanErrors: errors / n, p50: pctile(times, 0.5),
+    stepDrop: steps.map((st, s) => ({ name: st.label, reach: reach[s], drop: reach[s] ? drop[s] / reach[s] : 0 }))
+  };
+}
+
+/**
+ * @param report   a report from runMonteCarloCohort()
+ * @param design   { minContrast, minTapTarget, textSize, readingLevel, offlineResilience } (omit a key to keep as built)
+ * @param stepEdits array (one per step) of { contrast, tap, complexity, noRecall, noInterrupt, noTimeout } or null
+ */
+export function runWhatIf(report, { design = {}, stepEdits = [], maxN = 5000 } = {}) {
+  const { rawPersonas, scenario, overrides, seed, maxAttempts } = report._replay;
+  const pool = rawPersonas.slice(0, maxN), n = pool.length;
+  const varOverrides = { ...overrides };
+  for (const k of DESIGN_KEYS) if (design[k] !== undefined && design[k] !== null && design[k] !== '' && design[k] !== 'preset' && design[k] !== 'inherit') varOverrides[k] = design[k];
+
+  const baseSc = report.scenario;
+  const varSc = applyDesignOverrides(scenario, varOverrides);
+  varSc.steps = normalizeSteps(varSc).map((st, i) => applyStepEdit(st, stepEdits[i]));
+
+  const base = simulateCohort({ rawPersonas: pool, effScenario: baseSc, overrides, seed, maxAttempts });
+  const vari = simulateCohort({ rawPersonas: pool, effScenario: varSc, overrides: varOverrides, seed, maxAttempts });
+
+  // paired difference in completion (McNemar-style interval)
+  let b = 0, c = 0;
+  for (let i = 0; i < n; i++) { const x = base.out[i] === 0, y = vari.out[i] === 0; if (!x && y) b++; else if (x && !y) c++; }
+  const d = (b - c) / n, se = Math.sqrt(Math.max(0, (b + c) - ((b - c) ** 2) / n)) / n;
+
+  const segments = SEGMENT_DIMENSIONS.map((dim) => {
+    const cells = new Map();
+    for (let i = 0; i < n; i++) {
+      const label = dim.get(pool[i]) || 'Unspecified';
+      const cell = cells.get(label) || { n: 0, base: 0, vari: 0 };
+      cell.n++; if (base.out[i] === 0) cell.base++; if (vari.out[i] === 0) cell.vari++;
+      cells.set(label, cell);
+    }
+    return { key: dim.key, label: dim.label, rows: [...cells.entries()].filter(([, v]) => v.n >= Math.max(10, n * 0.01))
+      .map(([label, v]) => ({ label, n: v.n, base: v.base / v.n, variant: v.vari / v.n, delta: (v.vari - v.base) / v.n })).sort((x, y) => y.delta - x.delta) };
+  });
+
+  const sb = summarizeRun(base), sv = summarizeRun(vari);
+  return {
+    n, base: sb, variant: sv,
+    diff: { completion: d, ci: [d - 1.96 * se, d + 1.96 * se], clean: sv.clean - sb.clean, fail: sv.fail - sb.fail, errors: sv.meanErrors - sb.meanErrors, p50: sv.p50 - sb.p50 },
+    steps: sb.stepDrop.map((s, i) => ({ name: s.name, baseDrop: s.drop, varDrop: sv.stepDrop[i]?.drop ?? 0, baseReach: s.reach, varReach: sv.stepDrop[i]?.reach ?? 0 })),
+    segments
+  };
+}

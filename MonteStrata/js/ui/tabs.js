@@ -42,7 +42,7 @@ export function renderPersonaTabs({
 
   const newPersonaBtn = document.createElement('button');
   newPersonaBtn.type = 'button';
-  newPersonaBtn.className = 'btn-secondary tab-new-btn';
+  newPersonaBtn.className = 'btn-primary tab-new-btn';
   newPersonaBtn.textContent = '+ New Persona';
   newPersonaBtn.setAttribute('aria-pressed', String(activeTabId === 'builder'));
   newPersonaBtn.addEventListener('click', () => {

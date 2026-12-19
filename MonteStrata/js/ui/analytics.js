@@ -1,7 +1,6 @@
 // js/ui/analytics.js
 // Process-model analytics rendered under the existing results: completion with confidence interval,
 // segment x step friction heatmap, time-on-task, errors, failure causes, trait sensitivity, fix impact.
-import { runFixImpact } from '../engine/monteCarloV2.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const P0 = (x) => `${Math.round(x * 100)}%`;
@@ -54,7 +53,7 @@ function heatTable(a, dimKey) {
   return `<div class="an-scroll"><table class="an-heat">${head}${rows}</table></div>`;
 }
 
-function fixTable(f) {
+export function fixTable(f) {
   const bars = (list) => {
     const mx = Math.max(0.001, ...list.map((x) => x.lift));
     return list.map((x) => `<div class="an-fix"><div><strong>${esc(x.label)}</strong><small>${esc(x.detail)}</small></div><div class="an-track"><i style="width:${(Math.max(0, x.lift) / mx) * 100}%"></i></div><span>${pp(x.lift)}</span></div>`).join('');
@@ -95,21 +94,4 @@ export function renderAnalytics(report) {
     </div>`;
 
   root.querySelector('#an-dim').addEventListener('change', (e) => { root.querySelector('#an-heat').innerHTML = heatTable(a, e.target.value); });
-  renderFixImpact(report);
-}
-
-
-/** Fix-impact tab: counterfactual ranking, computed on demand because it replays the cohort. */
-export function renderFixImpact(report) {
-  const root = document.getElementById('fix-results');
-  if (!root || !report?._replay) return;
-  root.innerHTML = `<h3>Where To Invest (Fix Impact)</h3>
-    <p class="an-note">Ranks design changes by how much they lift completion, using the same simulated users for every test.</p>
-    <div id="an-fix"><button type="button" class="btn-primary" id="an-fix-btn">Estimate impact of each fix</button></div>`;
-  const btn = root.querySelector('#an-fix-btn');
-  btn.addEventListener('click', () => {
-    btn.disabled = true;
-    btn.textContent = 'Replaying cohort…';
-    setTimeout(() => { root.querySelector('#an-fix').innerHTML = fixTable(runFixImpact(report)); }, 20);
-  });
 }

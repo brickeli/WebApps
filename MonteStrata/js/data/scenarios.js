@@ -78,7 +78,7 @@ export const SCENARIO_PRESETS = {
         complexityScore: 4,
         requiresMemoryRecall: true,
         penalizesInterruptions: true,
-        isHighStakes: true,
+        isHighStakes: false,
         hasHardTimeout: true,
         inputModality: 'text-entry'
       }
