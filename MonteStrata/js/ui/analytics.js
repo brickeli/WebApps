@@ -71,7 +71,7 @@ export function renderAnalytics(report) {
     <h3>Process Metrics${report.modeLabel ? ` <small class="an-mode">${esc(report.modeLabel)}</small>` : ''}</h3>
     <div class="an-kpis">
       <div class="an-kpi"><span class="metric-label">Completion</span><strong class="metric-value">${P1(a.completion)}</strong><small>95% CI ${P1(a.ci[0])} – ${P1(a.ci[1])}</small></div>
-      <div class="an-kpi"><span class="metric-label">No errors</span><strong class="metric-value">${P1(a.cleanPass)}</strong><small>${P1(a.completion - a.cleanPass)} finished after errors</small></div>
+      <div class="an-kpi"><span class="metric-label">Clean Finish</span><strong class="metric-value">${P1(a.cleanPass)}</strong><small>${P1(a.completion - a.cleanPass)} finished after errors</small></div>
       <div class="an-kpi"><span class="metric-label">Time on task (median)</span><strong class="metric-value">${fmtT(a.time.p50)}</strong><small>p90 ${fmtT(a.time.p90)} · completed runs</small></div>
       <div class="an-kpi"><span class="metric-label">Errors per run</span><strong class="metric-value">${a.meanErrors.toFixed(2)}</strong><small>seed ${a.seed} · up to ${a.maxAttempts} tries/step</small></div>
     </div>
