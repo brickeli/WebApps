@@ -430,7 +430,6 @@ function renderDemographicChartSection(demographics) {
 
       const track = document.createElement('div');
       track.className = 'bar__track bar__track--stacked';
-      track.style.width = `${barWidthPct}%`;
       track.setAttribute(
         'aria-label',
         `${row.label}: ${passPct}% passed, ${frictionPct}% friction, ${failPct}% failed`

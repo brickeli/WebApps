@@ -161,7 +161,7 @@
   .note--panel {
     padding: var(--space-3) var(--space-4);
     border-radius: var(--radius-md);
-    background: rgb(var(--bg-subtle) / 0.7);
+    background: rgb(var(--bg-subtle) / 0.4);
     border: 1px solid rgb(var(--border-subtle));
     font-size: var(--text-sm);
     line-height: 1.5;
