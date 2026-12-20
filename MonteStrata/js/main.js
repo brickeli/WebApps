@@ -7,6 +7,7 @@ import { initSettings } from './ui/settings.js';
 import { loadSavedPersonas, persistSavedPersonas, renderPersonaTabs } from './ui/tabs.js';
 import { loadLocks, persistLocks } from './data/lockStore.js';
 import { migratePersona } from './data/personaSchema.js';
+import { initExportMenu } from './ui/exportMenu.js';
 import { downloadCsv, personaToCsv, personasToCsv, personaFilename, personasFilename } from './data/exporters.js';
 
 const state = {
@@ -64,30 +65,21 @@ function syncUI() {
     });
   }
 
-  const isViewingSaved = state.activeTabId !== 'live';
-  const saveBtn = document.getElementById('save-persona-btn');
-  if (saveBtn) {
-    const alreadySaved = persona && state.savedPersonas.some((p) => p.id === persona.id);
-    saveBtn.disabled = Boolean(isViewingSaved || alreadySaved);
-    saveBtn.textContent = alreadySaved ? 'Saved' : 'Save Persona';
-  }
-
-  const exportAll = document.getElementById('export-saved-btn');
+  const exportAll = document.getElementById('export-saved-item');
   if (exportAll) {
     exportAll.disabled = state.savedPersonas.length === 0;
-    exportAll.textContent = state.savedPersonas.length ? `Export all saved (${state.savedPersonas.length})` : 'Export all saved';
+    exportAll.firstChild.textContent = state.savedPersonas.length ? `Export all saved personas (${state.savedPersonas.length})` : 'Export all saved personas';
   }
 
   renderPersonaTabs({
+    livePersona: state.livePersona,
     savedPersonas: state.savedPersonas,
     activeTabId: state.activeTabId,
     onSelectTab: (tabId) => {
       state.activeTabId = tabId;
       syncUI();
     },
-    onGenerateLive: () => {
-      createNewLivePersona();
-    },
+    onSave: saveCurrentPersona,
     onDeleteTab: (personaId) => {
       state.savedPersonas = state.savedPersonas.filter((p) => p.id !== personaId);
       persistSavedPersonas(state.savedPersonas);
@@ -153,22 +145,21 @@ function saveCurrentPersona() {
 }
 
 function bindControls() {
-  const saveBtn = document.getElementById('save-persona-btn');
   const slider = document.getElementById('outlier-slider');
   const sliderValue = document.getElementById('outlier-value');
 
-  saveBtn?.addEventListener('click', saveCurrentPersona);
+  document.getElementById('new-persona-btn')?.addEventListener('click', createNewLivePersona);
 
-  document.getElementById('export-persona-btn')?.addEventListener('click', () => {
-    const persona = getDisplayedPersona();
-    if (!persona) return;
-    downloadCsv(personaFilename(persona), personaToCsv(persona));
-    announceStatus(`Exported ${persona.demographics.fullName} as CSV.`);
-  });
-  document.getElementById('export-saved-btn')?.addEventListener('click', () => {
-    if (!state.savedPersonas.length) return;
-    downloadCsv(personasFilename(state.savedPersonas.length), personasToCsv(state.savedPersonas));
-    announceStatus(`Exported ${state.savedPersonas.length} saved persona${state.savedPersonas.length === 1 ? '' : 's'} as CSV.`);
+  initExportMenu(document.getElementById('persona-export-menu'), (name) => {
+    if (name === 'persona') {
+      const persona = getDisplayedPersona();
+      if (!persona) return;
+      downloadCsv(personaFilename(persona), personaToCsv(persona));
+      announceStatus(`Exported ${persona.demographics.fullName} as CSV.`);
+    } else if (name === 'saved' && state.savedPersonas.length) {
+      downloadCsv(personasFilename(state.savedPersonas.length), personasToCsv(state.savedPersonas));
+      announceStatus(`Exported ${state.savedPersonas.length} saved persona${state.savedPersonas.length === 1 ? '' : 's'} as CSV.`);
+    }
   });
 
   slider?.addEventListener('input', (event) => {

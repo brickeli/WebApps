@@ -367,80 +367,54 @@
     color: rgb(var(--text-primary));
   }
 
-  /* Persona Tabs */
+  /* Persona generator bar: pinned to the bottom of the page, like the Run Simulation bar.
+     Left to right: outlier slider, New Persona, persona tabs, Export CSV. */
+  .page--generator { min-height: 100dvh; display: flex; flex-direction: column; }
+  .page--generator .dossier { flex: 1 0 auto; width: 100%; }
+
+  .persona-gen {
+    position: sticky;
+    bottom: 0;
+    z-index: 15;
+    margin-top: auto;
+    border-top: 1px solid rgb(var(--border-subtle));
+    background-color: rgb(var(--bg-canvas));
+  }
+
+  .persona-gen__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3) var(--space-4);
+    max-width: var(--page-max);
+    margin: 0 auto;
+    justify-content: right;
+    padding: var(--space-3) var(--space-6);
+  }
+
+  .persona-gen__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
+  .persona-gen__controls .btn--primary {
+    min-width: 220px;
+    min-height: 46px;
+    font-size: var(--text-lg);
+    font-weight: 700;
+  }
+
+  /* Persona tabs sit above the dossier and stay under the top bar while scrolling */
   .persona-tabs {
     position: sticky;
     top: 78px;
-    z-index: 15;
+    z-index: 14;
+    width: 100%;
     max-width: var(--page-max);
-    background-color: rgb(var(--bg-canvas));
-    margin: var(--space-4) auto 0;
+    margin: 0 auto;
     padding: 0 var(--space-6);
+    background-color: rgb(var(--bg-canvas));
   }
-
-  .persona-tabs__row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    /* padding and negative margin are a pair: the row overlaps the sticky bar's edge */
-    padding: 10px 0;
-    margin-top: -10px;
-    border-bottom: 1px solid rgb(var(--border-subtle));
-  }
-
-  .persona-tabs__list {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    flex: 1 1 auto;
-  }
-
-  .persona-tab {
-    display: inline-flex;
-    align-items: center;
-    border-radius: var(--radius-sm);
-    border: 1px solid rgb(var(--border-subtle));
-    background: rgb(var(--bg-surface));
-    overflow: hidden;
-  }
-
-  .persona-tab[data-active="true"] {
-    border-color: rgb(var(--action-primary));
-    background: rgb(var(--action-primary));
-    color: rgb(var(--accent-contrast));
-  }
-
-  .persona-tab__btn,
-  .persona-tab__close {
-    min-height: var(--control-h-sm);
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  .persona-tab__btn {
-    padding: var(--space-1) var(--space-3);
-    font-size: var(--text-md);
-    font-weight: 600;
-  }
-
-  .persona-tab__close {
-    min-width: 30px;
-    border-left: 1px solid rgb(var(--border-subtle));
-  }
-
-  .persona-tab__close:hover {
-    background: rgb(var(--text-primary) / 0.1);
-  }
-
-  #save-persona-btn {
-    margin-left: auto;
-  }
+  .persona-tabs__row { display: flex; align-items: center; gap: var(--space-3); padding-top: var(--space-2); border-bottom: 1px solid rgb(var(--border-subtle)); }
+  .persona-tabs .persona-tabs__list { flex: 1 1 auto; min-width: 0; margin-bottom: -1px; border-bottom: 0; }
+  .persona-tabs__export { margin-bottom: var(--space-1); }
 
   /* Bento Dossier */
   .dossier {
@@ -1032,6 +1006,9 @@
     .topbar { padding: var(--space-4); justify-content: center; }
     .topbar__brand { text-align: center; }
     .dossier { padding: 0 var(--space-2); }
+    .persona-gen__row { padding: var(--space-3) var(--space-3); }
+    .persona-gen__controls { justify-content: center; }
+    .persona-tabs { padding: 0 var(--space-2); }
     .card { padding: var(--space-4); }
 
     .bottlenecks__item {
@@ -1045,6 +1022,80 @@
       text-align: left;
     }
   }
+
+  /* Shared widgets: tabs and the export dropdown are used on both pages */
+  /* Result Tabs */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    border-bottom: 1px solid rgb(var(--border-subtle));
+    margin-bottom: var(--space-4);
+  }
+
+  .tabs__tab {
+    appearance: none;
+    background: none;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    padding: var(--space-2) var(--space-4);
+    font: inherit;
+    font-weight: 600;
+    color: rgb(var(--text-secondary));
+    cursor: pointer;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+  }
+
+
+  /* A tab plus a trailing action (Save / Delete); the underline sits under the pair */
+  .tabs__item {
+    display: inline-flex;
+    align-items: stretch;
+    border-bottom: 3px solid transparent;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  }
+  .tabs__item[data-active="true"] { border-bottom-color: rgb(var(--action-primary)); }
+  .tabs__item .tabs__tab { border-bottom: 0; margin-bottom: 0; padding-right: var(--space-3); }
+  .tabs__item:hover { background: rgb(var(--bg-subtle)); }
+
+  .tabs__action {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: var(--space-1) var(--space-1) var(--space-1) 0;
+    padding: 0 var(--space-2);
+    border: 0;
+    border-left: 1px solid rgb(var(--border-subtle));
+    border-radius: var(--radius-sm);
+    background: none;
+    font: inherit;
+    font-size: var(--text-sm);
+    color: rgb(var(--text-secondary));
+    cursor: pointer;
+  }
+  .tabs__action:hover, .tabs__action:focus-visible { color: rgb(var(--action-primary)); background: rgb(var(--bg-surface)); }
+  .tabs__action--danger:hover, .tabs__action--danger:focus-visible { color: rgb(var(--status-fail)); }
+
+  .tabs__tab:hover { color: rgb(var(--text-primary)); background: rgb(var(--bg-subtle)); }
+  .tabs__tab[aria-selected="true"] { color: rgb(var(--action-primary)); border-bottom-color: rgb(var(--action-primary)); }
+
+  /* Export CSV dropdown (results bar) and persona export buttons */
+  .export-menu { position: relative; }
+  .export-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; }
+  .export-menu > summary::-webkit-details-marker { display: none; }
+  .export-menu > summary::after { content: "▾"; margin-left: var(--space-2); font-size: var(--text-xs); }
+  .export-menu__panel { position: absolute; right: 0; top: calc(100% + var(--space-1)); z-index: 25; min-width: 260px; display: grid; padding: var(--space-2); border-radius: var(--radius-md); background: rgb(var(--bg-surface)); border: 1px solid rgb(var(--border-subtle)); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+  /* When the results bar wraps, the menu button can land at the left edge: open the panel rightwards */
+  @media (max-width: 768px) { .results__actions .export-menu__panel { left: 0; right: auto; } }
+  .export-menu--up .export-menu__panel { top: auto; bottom: calc(100% + var(--space-1)); }
+  .export-menu__item[disabled] { opacity: 0.45; cursor: not-allowed; }
+  .export-menu__item { appearance: none; background: none; border: 0; text-align: left; cursor: pointer; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); font: inherit; font-size: var(--text-base); font-weight: 600; color: rgb(var(--text-primary)); }
+  .export-menu__item small { display: block; font-weight: 400; font-size: var(--text-xs); color: rgb(var(--text-secondary)); }
+  .export-menu__item:hover, .export-menu__item:focus-visible { background: rgb(var(--bg-subtle)); }
+  .export-group { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 }
 
 @layer utilities {

@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="css/tokens.css" />
     <link rel="stylesheet" href="css/style.css" />
   </head>
-  <body>
+  <body class="page--generator">
     <a class="skip-link" href="#main-dossier">Skip to persona dossier</a>
 
     <header class="topbar">
@@ -45,22 +45,20 @@
               <label class="settings__option"><input type="radio" name="theme" value="high-contrast"> High contrast</label>
             </fieldset>
           </div>
-        </div>        
+        </div>
       </nav>
     </header>
 
-    <nav class="persona-tabs" aria-label="Persona workspace tabs">
+    <nav class="persona-tabs" aria-label="Personas">
       <div class="persona-tabs__row">
-        <div id="persona-tablist" class="persona-tabs__list" role="tablist"></div>
-        <label class="control" for="outlier-slider">
-          <span>Outlier (&lambda;): <strong id="outlier-value">1.0</strong></span>
-          <input id="outlier-slider" type="range" min="1" max="2.5" step="0.1" value="1.0" />
-        </label>
-        <button id="save-persona-btn" type="button" class="btn btn--secondary">Save Persona</button>
-        <div class="export-group" role="group" aria-label="Export personas as CSV">
-          <button id="export-persona-btn" type="button" class="btn btn--secondary">Export persona</button>
-          <button id="export-saved-btn" type="button" class="btn btn--secondary">Export all saved</button>
+      <div id="persona-tablist" class="tabs persona-tabs__list" role="tablist" aria-label="Personas"></div>
+      <details id="persona-export-menu" class="export-menu persona-tabs__export">
+        <summary class="btn btn--secondary">Export CSV</summary>
+        <div class="export-menu__panel" role="group" aria-label="Export personas as CSV">
+          <button type="button" class="export-menu__item" data-export="persona">Export persona<small>The persona you are viewing</small></button>
+          <button type="button" class="export-menu__item" data-export="saved" id="export-saved-item">Export all saved personas<small>One row per saved persona</small></button>
         </div>
+      </details>
       </div>
     </nav>
 
@@ -92,6 +90,18 @@
         <div id="behavior-content"></div>
       </section>
     </main>
+    <nav class="persona-gen" aria-label="Persona generator">
+      <div class="persona-gen__row">
+        <div class="persona-gen__controls">
+          <label class="control" for="outlier-slider">
+            <span>Outlier (&lambda;): <strong id="outlier-value">1.0</strong></span>
+            <input id="outlier-slider" type="range" min="1" max="2.5" step="0.1" value="1.0" />
+          </label>
+          <button id="new-persona-btn" type="button" class="btn btn--primary">Generate Persona</button>
+        </div>
+      </div>
+    </nav>
+
     <div id="status-announcer" class="u-sr-only" aria-live="polite"></div>
 
     <script type="module" src="js/main.js"></script>

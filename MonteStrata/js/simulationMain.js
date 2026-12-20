@@ -9,6 +9,7 @@ import { initResultTabs } from './ui/resultTabs.js';
 import { initSimMode, getSimModeConfig } from './ui/simMode.js';
 import { initSetup, getSetupConfig } from './ui/setup.js';
 import { initSettings } from './ui/settings.js';
+import { initExportMenu } from './ui/exportMenu.js';
 import { downloadCsv, runToCsvs, runFilename } from './data/exporters.js';
 
 const INSPECT_STORAGE_KEY = 'ux_persona_inspect_candidate';
@@ -77,20 +78,13 @@ function rerun() {
 }
 
 function initExport() {
-  const menu = $('export-menu');
-  if (!menu) return;
-  const close = (focus) => { menu.open = false; if (focus) menu.querySelector('summary').focus(); };
-  menu.addEventListener('click', (e) => {
-    const item = e.target.closest('[data-export]');
-    if (!item || !lastRun) return;
+  initExportMenu($('export-menu'), (name) => {
+    if (!lastRun) return;
     const files = runToCsvs(lastRun.report, lastRun.cfg);
-    const parts = item.dataset.export === 'all' ? ['summary', 'steps', 'segments'] : [item.dataset.export];
+    const parts = name === 'all' ? ['summary', 'steps', 'segments'] : [name];
     parts.forEach((part, i) => setTimeout(() => downloadCsv(runFilename(lastRun.report, part), files[part]), i * 250));
     announce(`Exported ${parts.length === 1 ? 'the ' + parts[0] + ' CSV' : 'three CSV files'}.`);
-    close(true);
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) close(true); });
-  document.addEventListener('pointerdown', (e) => { if (menu.open && !menu.contains(e.target)) close(false); });
 }
 
 function init() {

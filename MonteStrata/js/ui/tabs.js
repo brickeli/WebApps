@@ -21,69 +21,52 @@ export function persistSavedPersonas(list) {
   }
 }
 
+const ICON_SAVE = `<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>`;
+const ICON_TRASH = `<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
+
 /**
- * Renders the New Persona button plus one tab per saved persona.
+ * Renders one tab per persona: the unsaved (live) persona first, ending in a Save action, then every saved
+ * persona, each ending in a Delete action. Styled with the same .tabs / .tabs__tab classes as the Monte Carlo Lab.
  */
-export function renderPersonaTabs({
-  savedPersonas,
-  activeTabId,
-  onSelectTab,
-  onGenerateLive,
-  onOpenBuilder,
-  onDeleteTab
-}) {
+export function renderPersonaTabs({ livePersona, savedPersonas, activeTabId, onSelectTab, onSave, onDeleteTab }) {
   const tablist = document.getElementById('persona-tablist');
   if (!tablist) return;
-
   tablist.replaceChildren();
 
-  // 1. New Persona button — opens automatic / manual persona builder
-  const newWrapper = document.createElement('div');
-  newWrapper.className = 'persona-tab';
-  newWrapper.dataset.active = String(activeTabId === 'builder');
+  const entries = [];
+  if (livePersona && !savedPersonas.some((p) => p.id === livePersona.id)) entries.push({ persona: livePersona, tabId: 'live', saved: false });
+  savedPersonas.forEach((persona) => entries.push({ persona, tabId: persona.id, saved: true }));
 
-  const newPersonaBtn = document.createElement('button');
-  newPersonaBtn.type = 'button';
-  newPersonaBtn.className = 'btn btn--primary';
-  newPersonaBtn.textContent = '+ New Persona';
-  newPersonaBtn.setAttribute('aria-pressed', String(activeTabId === 'builder'));
-  newPersonaBtn.addEventListener('click', () => {
-    if (typeof onOpenBuilder === 'function') {
-      onOpenBuilder();
-    } else if (typeof onGenerateLive === 'function') {
-      onGenerateLive();
-    }
-  });
+  entries.forEach(({ persona, tabId, saved }) => {
+    const name = persona.demographics.fullName;
+    const isActive = activeTabId === tabId;
 
-  newWrapper.appendChild(newPersonaBtn);
-  tablist.appendChild(newWrapper);
+    const item = document.createElement('div');
+    item.className = 'tabs__item';
+    item.setAttribute('role', 'presentation');
+    item.dataset.active = String(isActive);
 
-  // 2. Saved Persona tabs
-  savedPersonas.forEach((persona) => {
-    const isActive = activeTabId === persona.id;
-    const wrapper = document.createElement('div');
-    wrapper.className = 'persona-tab';
-    wrapper.dataset.active = String(isActive);
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.id = `persona-tab-${tabId}`;
+    tab.className = 'tabs__tab';
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-selected', String(isActive));
+    tab.title = `${name}, age ${persona.demographics.age}${saved ? '' : ' (not saved yet)'}`;
+    tab.textContent = name;
+    tab.addEventListener('click', () => onSelectTab(tabId));
 
-    const tabBtn = document.createElement('button');
-    tabBtn.type = 'button';
-    tabBtn.role = 'tab';
-    tabBtn.className = 'persona-tab__btn';
-    tabBtn.ariaSelected = String(isActive);
-    tabBtn.textContent = `${persona.demographics.fullName} (${persona.demographics.age})`;
-    tabBtn.addEventListener('click', () => onSelectTab(persona.id));
-
-    const closeBtn = document.createElement('button');
-    closeBtn.type = 'button';
-    closeBtn.className = 'persona-tab__close';
-    closeBtn.setAttribute('aria-label', `Remove saved persona ${persona.demographics.fullName}`);
-    closeBtn.textContent = '×';
-    closeBtn.addEventListener('click', (e) => {
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = `tabs__action${saved ? ' tabs__action--danger' : ''}`;
+    action.setAttribute('aria-label', `${saved ? 'Delete' : 'Save'} ${name}`);
+    action.innerHTML = `${saved ? ICON_TRASH : ICON_SAVE}<span>${saved ? 'Delete' : 'Save'}</span>`;
+    action.addEventListener('click', (e) => {
       e.stopPropagation();
-      onDeleteTab(persona.id);
+      if (saved) onDeleteTab(persona.id); else onSave();
     });
 
-    wrapper.append(tabBtn, closeBtn);
-    tablist.appendChild(wrapper);
+    item.append(tab, action);
+    tablist.appendChild(item);
   });
 }

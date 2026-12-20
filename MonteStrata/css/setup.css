@@ -134,16 +134,6 @@
   /* Results Bar & Fix Lab */
   .results__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
-  /* Export CSV dropdown (results bar) and persona export buttons */
-  .export-menu { position: relative; }
-  .export-menu > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; }
-  .export-menu > summary::-webkit-details-marker { display: none; }
-  .export-menu > summary::after { content: "▾"; margin-left: var(--space-2); font-size: var(--text-xs); }
-  .export-menu__panel { position: absolute; right: 0; top: calc(100% + var(--space-1)); z-index: 25; min-width: 260px; display: grid; padding: var(--space-2); border-radius: var(--radius-md); background: rgb(var(--bg-surface)); border: 1px solid rgb(var(--border-subtle)); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
-  .export-menu__item { appearance: none; background: none; border: 0; text-align: left; cursor: pointer; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); font: inherit; font-size: var(--text-base); font-weight: 600; color: rgb(var(--text-primary)); }
-  .export-menu__item small { display: block; font-weight: 400; font-size: var(--text-xs); color: rgb(var(--text-secondary)); }
-  .export-menu__item:hover, .export-menu__item:focus-visible { background: rgb(var(--bg-subtle)); }
-  .export-group { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
   .fix-lab__presets { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin: var(--space-2) 0 var(--space-4); }
   .fix-lab__global { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }

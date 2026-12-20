@@ -31,7 +31,7 @@ Never hard-code a value that has a token.
 - Sizing and motion: `--control-h`, `--control-h-sm`, `--page-max`, `--transition-fast`, `--transition-base`
 - Breakpoints (cannot be variables in `@media`): `768px` tablet, `640px` phone
 
-Intentional literals: 1px hairline offsets, the `10px` / `-10px` pair on `.persona-tabs__row` (they cancel each other), SVG text size, and the badge reserve on `.scenario-card.is-selected`.
+Intentional literals: 1px hairline offsets, SVG text size, and the badge reserve on `.scenario-card.is-selected`.
 
 ## Layers
 

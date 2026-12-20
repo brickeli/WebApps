@@ -91,32 +91,6 @@
   .fix-row small { display: block; color: rgb(var(--text-secondary)); font-size: var(--text-xs); }
   .fix-row span { text-align: right; font-variant-numeric: tabular-nums; }
 
-  /* Result Tabs */
-  .tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1);
-    border-bottom: 1px solid rgb(var(--border-subtle));
-    margin-bottom: var(--space-4);
-  }
-
-  .tabs__tab {
-    appearance: none;
-    background: none;
-    border: 0;
-    border-bottom: 3px solid transparent;
-    margin-bottom: -1px;
-    padding: var(--space-2) var(--space-4);
-    font: inherit;
-    font-weight: 600;
-    color: rgb(var(--text-secondary));
-    cursor: pointer;
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-    transition: background-color var(--transition-fast), color var(--transition-fast);
-  }
-
-  .tabs__tab:hover { color: rgb(var(--text-primary)); background: rgb(var(--bg-subtle)); }
-  .tabs__tab[aria-selected="true"] { color: rgb(var(--action-primary)); border-bottom-color: rgb(var(--action-primary)); }
 
   .swatch { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-xs); margin: 0 var(--space-1) 0 var(--space-0); vertical-align: -1px; }
   .swatch--ok { background: rgb(var(--accent-color)); }
