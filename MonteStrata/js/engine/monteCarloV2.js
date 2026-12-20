@@ -83,6 +83,7 @@ export function runMonteCarloCohort({ iterations = 1000, outlierFactor = 1.0, lo
   let pass = 0, friction = 0, fail = 0;
   const reasonCounts = new Map(), stepReasonCounts = new Map(), causeCounts = new Map();
   const dropAb = new Array(m).fill(0), dropFail = new Array(m).fill(0), reached = new Array(m).fill(0), attempts = new Array(m).fill(0), fails = new Array(m).fill(0);
+  const tried = new Array(m).fill(0), firstTry = new Array(m).fill(0), stepTimes = Array.from({ length: m }, () => []);
   const sampleFailures = [], times = [], errHist = [0, 0, 0, 0, 0, 0], zeroErrDropped = { count: 0 };
   const bump = (map, k) => map.set(k, (map.get(k) || 0) + 1);
   const demo = Object.fromEntries(dims.map((d) => [d.key, new Map()]));
@@ -96,7 +97,11 @@ export function runMonteCarloCohort({ iterations = 1000, outlierFactor = 1.0, lo
     if (o === 0) times.push(sim.time[i]);
     const last = o === 0 ? m - 1 : stop;
     for (let s = 0; s <= last; s++) reached[s]++;
-    for (let s = 0; s < m; s++) { attempts[s] += run.attempts[s]; fails[s] += run.fails[s]; }
+    for (let s = 0; s < m; s++) {
+      attempts[s] += run.attempts[s]; fails[s] += run.fails[s];
+      if (run.attempts[s] > 0) { tried[s]++; if (run.fails[s] === 0) firstTry[s]++; } // first-try = tried the step and never failed an attempt there
+      if (o === 0 || s < stop) stepTimes[s].push(run.stepTime[s]); // time spent on steps the user got through
+    }
 
     // reasons: every persona's active rules, once each (matches the original bottleneck semantics)
     const uniq = new Set(run.flowReasons);
@@ -105,10 +110,12 @@ export function runMonteCarloCohort({ iterations = 1000, outlierFactor = 1.0, lo
 
     for (const d of dims) {
       const label = d.get(persona) || 'Unspecified';
-      const cell = demo[d.key].get(label) || { count: 0, passed: 0, friction: 0, failed: 0, reach: new Array(m).fill(0), drop: new Array(m).fill(0), time: 0, done: 0 };
+      const cell = demo[d.key].get(label) || { count: 0, passed: 0, friction: 0, failed: 0, reach: new Array(m).fill(0), drop: new Array(m).fill(0), time: 0, done: 0, clean: 0, recovered: 0, left: 0, failedErr: 0, errSum: 0 };
       cell.count++; if (st === 'pass') cell.passed++; else if (st === 'friction') cell.friction++; else cell.failed++;
       for (let s = 0; s <= last; s++) cell.reach[s]++;
       if (o !== 0) cell.drop[stop]++; else { cell.done++; cell.time += sim.time[i]; }
+      cell.errSum += sim.errors[i];
+      if (o === 0) { if (sim.errors[i] === 0) cell.clean++; else cell.recovered++; } else if (sim.errors[i] === 0) cell.left++; else cell.failedErr++;
       demo[d.key].set(label, cell);
     }
 
@@ -172,7 +179,8 @@ export function runMonteCarloCohort({ iterations = 1000, outlierFactor = 1.0, lo
     key: d.key, label: d.label,
     rows: [...demo[d.key].entries()].filter(([, c]) => c.count >= (d.key === 'persona' ? 1 : Math.max(10, n * 0.01))).sort((a, b) => b[1].count - a[1].count).map(([label, c]) => ({
       label, n: c.count, completion: (c.passed + c.friction) / c.count, ci: wilson(c.passed + c.friction, c.count),
-      meanTime: c.done ? c.time / c.done : 0, reach: c.reach, dropRate: c.reach.map((rc, s) => (rc ? c.drop[s] / rc : 0))
+      meanTime: c.done ? c.time / c.done : 0, meanErrors: c.errSum / c.count,
+      errSplit: { clean: c.clean / c.count, recovered: c.recovered / c.count, left: c.left / c.count, failed: c.failedErr / c.count }, reach: c.reach, dropRate: c.reach.map((rc, s) => (rc ? c.drop[s] / rc : 0))
     }))
   }));
 
@@ -180,7 +188,12 @@ export function runMonteCarloCohort({ iterations = 1000, outlierFactor = 1.0, lo
     n, seed, maxAttempts, completion: done / n, ci: wilson(done, n), cleanPass: pass / n,
     time: { mean: times.length ? times.reduce((a, b) => a + b, 0) / times.length : 0, p50: pctile(times, 0.5), p90: pctile(times, 0.9), p99: pctile(times, 0.99), hist, hi },
     meanErrors: sim.errors.reduce((a, b) => a + b, 0) / n, errHist, zeroErrDropped: zeroErrDropped.count,
-    steps: steps.map((st, s) => ({ name: st.label, reached: reached[s], abandon: dropAb[s], fail: dropFail[s], errRate: attempts[s] ? fails[s] / attempts[s] : 0 })),
+    firstTry: pass / n, recovered: friction / n,
+    errSplit: { clean: pass / n, recovered: friction / n, left: zeroErrDropped.count / n, failed: (fail - zeroErrDropped.count) / n },
+    steps: steps.map((st, s) => {
+      const ts = stepTimes[s].sort((x, y) => x - y);
+      return { name: st.label, reached: reached[s], abandon: dropAb[s], fail: dropFail[s], errRate: attempts[s] ? fails[s] / attempts[s] : 0, tried: tried[s], firstTry: tried[s] ? firstTry[s] / tried[s] : 0, timeP50: pctile(ts, 0.5), timeP90: pctile(ts, 0.9) };
+    }),
     segments, sensitivity,
     failureCauses: [...causeCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([reason, c]) => ({ reason, count: c, pctOfFailures: fail ? c / fail : 0 }))
   };
@@ -215,6 +228,7 @@ export function runFixImpact(report, { maxN = 3000 } = {}) {
   if (st.some((s) => (s.minContrastRatio ?? 4.5) < 4.5)) out.global.push(measure('Raise contrast to ≥ 4.5:1', 'All steps meet WCAG AA contrast', applyDesignOverrides(scenario, merged({ minContrast: '4.5' })), merged({ minContrast: '4.5' })));
   if (st.some((s) => (s.minTapTargetPx ?? 44) < 44)) out.global.push(measure('Enlarge tap targets to ≥ 44px', 'All steps meet the WCAG / Apple HIG target size', applyDesignOverrides(scenario, merged({ minTapTarget: '44' })), merged({ minTapTarget: '44' })));
   if (!overrides.offlineResilience && (eff.requiresStableConnection || st.some((s) => s.penalizesInterruptions))) out.global.push(measure('Autosave & offline resilience', 'Drafts persist; brief signal drops and interruptions stop costing progress', applyDesignOverrides(scenario, merged({ offlineResilience: true })), merged({ offlineResilience: true })));
+  if ((overrides.timeLimit || 'inherit') !== 'none' && st.some((s) => s.hasHardTimeout)) out.global.push(measure('Remove hard time limits', 'Sessions no longer expire mid-step; slower users can finish at their own pace', applyDesignOverrides(scenario, merged({ timeLimit: 'none' })), merged({ timeLimit: 'none' })));
   if (overrides.readingLevel !== 'plain') out.global.push(measure('Plain-language copy', 'Reduces effective complexity by two points on every step', applyDesignOverrides(scenario, merged({ readingLevel: 'plain' })), merged({ readingLevel: 'plain' })));
 
   st.forEach((step, k) => {
@@ -231,7 +245,7 @@ export function runFixImpact(report, { maxN = 3000 } = {}) {
 // identical random draws. Differences are therefore caused by the changes, not sampling noise.
 // ---------------------------------------------------------------------------------------------
 
-const DESIGN_KEYS = ['minContrast', 'minTapTarget', 'textSize', 'readingLevel', 'offlineResilience'];
+const DESIGN_KEYS = ['minContrast', 'minTapTarget', 'textSize', 'readingLevel', 'offlineResilience', 'timeLimit'];
 
 /** Applies one step's hand edits on top of the (already globally-overridden) step. */
 function applyStepEdit(step, edit) {

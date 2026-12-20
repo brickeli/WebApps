@@ -37,12 +37,12 @@ export function renderPersonaTabs({
 
   // 1. New Persona button — opens automatic / manual persona builder
   const newWrapper = document.createElement('div');
-  newWrapper.className = 'persona-tab-item';
+  newWrapper.className = 'persona-tab';
   newWrapper.dataset.active = String(activeTabId === 'builder');
 
   const newPersonaBtn = document.createElement('button');
   newPersonaBtn.type = 'button';
-  newPersonaBtn.className = 'btn-primary tab-new-btn';
+  newPersonaBtn.className = 'btn btn--primary';
   newPersonaBtn.textContent = '+ New Persona';
   newPersonaBtn.setAttribute('aria-pressed', String(activeTabId === 'builder'));
   newPersonaBtn.addEventListener('click', () => {
@@ -60,20 +60,20 @@ export function renderPersonaTabs({
   savedPersonas.forEach((persona) => {
     const isActive = activeTabId === persona.id;
     const wrapper = document.createElement('div');
-    wrapper.className = 'persona-tab-item';
+    wrapper.className = 'persona-tab';
     wrapper.dataset.active = String(isActive);
 
     const tabBtn = document.createElement('button');
     tabBtn.type = 'button';
     tabBtn.role = 'tab';
-    tabBtn.className = 'persona-tab';
+    tabBtn.className = 'persona-tab__btn';
     tabBtn.ariaSelected = String(isActive);
     tabBtn.textContent = `${persona.demographics.fullName} (${persona.demographics.age})`;
     tabBtn.addEventListener('click', () => onSelectTab(persona.id));
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
-    closeBtn.className = 'persona-tab-close';
+    closeBtn.className = 'persona-tab__close';
     closeBtn.setAttribute('aria-label', `Remove saved persona ${persona.demographics.fullName}`);
     closeBtn.textContent = '×';
     closeBtn.addEventListener('click', (e) => {

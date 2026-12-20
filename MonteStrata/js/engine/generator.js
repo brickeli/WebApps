@@ -88,13 +88,13 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
   // 3. Accessibility & Cognitive Load
   const sensoryMotor = resolveAttribute(
     'accessibility.sensoryMotor',
-    getConditionalWeights('sensoryMotor', { ageGroup }),
+    getConditionalWeights('sensoryMotor', { ageGroup, gender, raceEthnicity }),
     locks,
     outlierFactor
   );
   const cognitiveLoad = resolveAttribute(
     'accessibility.cognitiveLoad',
-    getConditionalWeights('cognitiveLoad', { ageGroup, bandwidth, household }),
+    getConditionalWeights('cognitiveLoad', { ageGroup, gender, raceEthnicity, bandwidth, household }),
     locks,
     outlierFactor
   );
@@ -160,7 +160,7 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
 
   const interruptions = resolveAttribute(
     'context.interruptions',
-    getConditionalWeights('interruptions', { household, bandwidth }),
+    getConditionalWeights('interruptions', { household, bandwidth, occupation }),
     locks,
     outlierFactor
   );

@@ -42,7 +42,7 @@ export function createAvatarSvg(persona) {
   svg.setAttribute('height', '64');
   svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', `Avatar badge for ${persona.demographics.fullName}`);
-  svg.classList.add('persona-avatar');
+  svg.classList.add('avatar');
 
   const circleBg = document.createElementNS(svgNS, 'circle');
   circleBg.setAttribute('cx', '40');

@@ -38,6 +38,9 @@ export function applyDesignOverrides(scenario, overrides = {}) {
     overrides.minTapTarget !== 'preset';
 
   const hasOfflineResilience = Boolean(overrides.offlineResilience);
+  // Time limit fix: 'none' removes hard timeouts, '1.5' / '2' stretch the allowed time on steps that have one
+  const timeLimit = overrides.timeLimit;
+  const timeoutMult = timeLimit === '1.5' ? 1.5 : timeLimit === '2' ? 2 : 1;
 
   const contrastVal = hasContrastOverride ? Number(overrides.minContrast) : null;
   const tapVal = hasTapOverride ? Number(overrides.minTapTarget) : null;
@@ -48,7 +51,9 @@ export function applyDesignOverrides(scenario, overrides = {}) {
       Number.isFinite(contrastVal) && contrastVal > 0 ? contrastVal : step.minContrastRatio,
     minTapTargetPx:
       Number.isFinite(tapVal) && tapVal > 0 ? tapVal : step.minTapTargetPx,
-    penalizesInterruptions: hasOfflineResilience ? false : Boolean(step.penalizesInterruptions)
+    penalizesInterruptions: hasOfflineResilience ? false : Boolean(step.penalizesInterruptions),
+    hasHardTimeout: timeLimit === 'none' ? false : step.hasHardTimeout,
+    ...(timeoutMult > 1 ? { timeoutMult } : {})
   }));
 
   return {
@@ -189,6 +194,7 @@ export function evaluatePersonaAgainstScenario(persona, scenario, overrides = {}
   const hasMotorConstraint =
     sensory.includes('tremor') ||
     sensory.includes('RSI') ||
+    sensory.includes('mobility') ||
     sensory.includes('one-handed') ||
     assistive.includes('Keyboard');
 

@@ -40,13 +40,13 @@ export function deriveProfile(persona, rng = Math.random) {
 
   // --- accessibility flags (same definitions as the original rule engine) ---
   const vision = has(sensory, 'low vision', 'presbyopia') || has(assistive, 'zoom', 'screen reader');
-  const motor = has(sensory, 'tremor', 'rsi', 'one-handed') || has(assistive, 'keyboard');
+  const motor = has(sensory, 'tremor', 'rsi', 'one-handed', 'mobility') || has(assistive, 'keyboard');
   const cognitiveFlag = has(cognitive, 'adhd', 'distraction', 'dyslexia');
   const severity = clamp(
     Math.max(
       has(sensory, 'low vision') ? 0.8 : has(sensory, 'presbyopia') ? 0.5 : 0,
       has(assistive, 'screen reader') ? 0.9 : has(assistive, 'zoom', 'magnifier') ? 0.6 : 0,
-      has(sensory, 'tremor', 'rsi') ? 0.6 : has(sensory, 'one-handed') ? 0.4 : 0,
+      has(sensory, 'tremor', 'rsi', 'mobility') ? 0.6 : has(sensory, 'one-handed') ? 0.4 : 0,
       has(assistive, 'keyboard') ? 0.5 : 0,
       cognitiveFlag ? 0.55 : 0
     )

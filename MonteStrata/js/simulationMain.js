@@ -8,8 +8,9 @@ import { renderFixLab } from './ui/fixLab.js';
 import { initResultTabs } from './ui/resultTabs.js';
 import { initSimMode, getSimModeConfig } from './ui/simMode.js';
 import { initSetup, getSetupConfig } from './ui/setup.js';
+import { initSettings } from './ui/settings.js';
+import { downloadCsv, runToCsvs, runFilename } from './data/exporters.js';
 
-const THEME_STORAGE_KEY = 'ux_persona_theme';
 const INSPECT_STORAGE_KEY = 'ux_persona_inspect_candidate';
 
 const $ = (id) => document.getElementById(id);
@@ -20,16 +21,6 @@ function announce(msg) {
   if (!el) return;
   el.textContent = '';
   requestAnimationFrame(() => { el.textContent = msg; });
-}
-
-function initTheme() {
-  const select = $('theme-select');
-  if (!select) return;
-  select.value = document.documentElement.getAttribute('data-theme') || 'light';
-  select.addEventListener('change', (e) => {
-    document.documentElement.setAttribute('data-theme', e.target.value);
-    try { localStorage.setItem(THEME_STORAGE_KEY, e.target.value); } catch (_) {}
-  });
 }
 
 function handleInspectFailure(persona) {
@@ -53,15 +44,15 @@ function readConfig() {
 }
 
 function execute(cfg) {
-  const { scenario, iterations, outlierFactor, overrides, modeCfg } = cfg;
+  const { scenario, iterations, outlierFactor, overrides, modeCfg, maxAttempts } = cfg;
   const report = runMonteCarloCohort({
-    iterations, outlierFactor, overrides, scenario,
+    iterations, outlierFactor, overrides, scenario, maxAttempts,
     locks: modeCfg.locks, personas: modeCfg.personas, modeLabel: modeCfg.label
   });
   lastRun = { cfg, report };
 
   $('results-context').textContent =
-    `${report.scenarioName} · ${report.iterations.toLocaleString()} simulated users · ${modeCfg.label || 'Standard simulation'}`;
+    `${report.scenarioName} · ${report.iterations.toLocaleString()} simulated users · ${modeCfg.label || 'Standard simulation'} · ${maxAttempts} ${maxAttempts === 1 ? 'try' : 'tries'} per step`;
   renderStressTestResults(report, { onInspectFailure: handleInspectFailure });
   renderAnalytics(report);
   renderFixLab(report);
@@ -85,8 +76,26 @@ function rerun() {
   setTimeout(() => { try { execute(lastRun.cfg); } finally { btn.disabled = false; btn.textContent = 'Re-run'; } }, 20);
 }
 
+function initExport() {
+  const menu = $('export-menu');
+  if (!menu) return;
+  const close = (focus) => { menu.open = false; if (focus) menu.querySelector('summary').focus(); };
+  menu.addEventListener('click', (e) => {
+    const item = e.target.closest('[data-export]');
+    if (!item || !lastRun) return;
+    const files = runToCsvs(lastRun.report, lastRun.cfg);
+    const parts = item.dataset.export === 'all' ? ['summary', 'steps', 'segments'] : [item.dataset.export];
+    parts.forEach((part, i) => setTimeout(() => downloadCsv(runFilename(lastRun.report, part), files[part]), i * 250));
+    announce(`Exported ${parts.length === 1 ? 'the ' + parts[0] + ' CSV' : 'three CSV files'}.`);
+    close(true);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) close(true); });
+  document.addEventListener('pointerdown', (e) => { if (menu.open && !menu.contains(e.target)) close(false); });
+}
+
 function init() {
-  initTheme();
+  initExport();
+  initSettings();
   initResultTabs();
   initSimMode();
   initSetup();

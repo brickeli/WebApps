@@ -82,29 +82,29 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
   container.replaceChildren();
 
   const summary = document.createElement('p');
-  summary.className = 'stress-summary';
+  summary.className = 'results__summary';
   summary.textContent = `${report.scenarioName} · ${report.iterations.toLocaleString()} simulated users (λ = ${report.outlierFactor.toFixed(1)})${report.modeLabel ? ` · ${report.modeLabel}` : ''}`;
   container.appendChild(summary);
 
   const metricsGrid = document.createElement('div');
-  metricsGrid.className = 'stress-metrics';
+  metricsGrid.className = 'results__metrics';
 
   const cards = [
-    ['Passed / No Issues', `${report.rates.pass}%`, 'metric-box--pass'],
-    ['High Friction', `${report.rates.friction}%`, 'metric-box--warn'],
-    ['Failed / Drop-off', `${report.rates.fail}%`, 'metric-box--fail']
+    ['Passed / No Issues', `${report.rates.pass}%`, 'metric--pass'],
+    ['High Friction', `${report.rates.friction}%`, 'metric--warn'],
+    ['Failed / Drop-off', `${report.rates.fail}%`, 'metric--fail']
   ];
 
   for (const [label, val, statusClass] of cards) {
     const box = document.createElement('div');
-    box.className = `metric-box ${statusClass}`;
+    box.className = `metric ${statusClass}`;
 
     const lbl = document.createElement('span');
-    lbl.className = 'metric-label';
+    lbl.className = 'eyebrow';
     lbl.textContent = label;
 
     const num = document.createElement('strong');
-    num.className = 'metric-value';
+    num.className = 'metric__value';
     num.textContent = val;
 
     box.append(lbl, num);
@@ -118,37 +118,37 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
     container.appendChild(stepHeading);
 
     const funnelList = document.createElement('div');
-    funnelList.className = 'funnel-list';
+    funnelList.className = 'funnel';
 
     report.stepDropOffs.forEach((step, idx) => {
       const item = document.createElement('div');
-      item.className = 'funnel-accordion';
+      item.className = 'funnel__item';
 
       const panelId = `funnel-panel-${idx}`;
 
       const trigger = document.createElement('button');
       trigger.type = 'button';
-      trigger.className = 'funnel-trigger';
+      trigger.className = 'funnel__trigger';
       trigger.setAttribute('aria-expanded', 'false');
       trigger.setAttribute('aria-controls', panelId);
 
       const titleSpan = document.createElement('span');
-      titleSpan.className = 'funnel-step-title';
+      titleSpan.className = 'funnel__title';
       titleSpan.textContent = step.stepLabel;
 
       const statsWrap = document.createElement('span');
-      statsWrap.className = 'funnel-step-stats';
+      statsWrap.className = 'funnel__stats';
 
       const failBadge = document.createElement('span');
-      failBadge.className = 'funnel-stat funnel-stat--fail';
+      failBadge.className = 'funnel__stat funnel__stat--fail';
       failBadge.textContent = `${step.failPct}% drop (${step.count.toLocaleString()})`;
 
       const successBadge = document.createElement('span');
-      successBadge.className = 'funnel-stat funnel-stat--pass';
+      successBadge.className = 'funnel__stat funnel__stat--pass';
       successBadge.textContent = `${step.successPct}% success (${step.advancedCount.toLocaleString()})`;
 
       const chevron = document.createElement('span');
-      chevron.className = 'funnel-chevron';
+      chevron.className = 'funnel__chevron';
       chevron.setAttribute('aria-hidden', 'true');
       chevron.textContent = '▾';
 
@@ -157,17 +157,17 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
 
       const panel = document.createElement('div');
       panel.id = panelId;
-      panel.className = 'funnel-panel';
+      panel.className = 'funnel__panel';
       panel.hidden = true;
 
       const reasonsTitle = document.createElement('h4');
-      reasonsTitle.className = 'funnel-subhead';
+      reasonsTitle.className = 'eyebrow funnel__subhead';
       reasonsTitle.textContent = 'Why personas failed at this step';
       panel.appendChild(reasonsTitle);
 
       if (step.stepReasons && step.stepReasons.length > 0) {
         const rList = document.createElement('ul');
-        rList.className = 'funnel-detail-list';
+        rList.className = 'funnel__list';
         for (const r of step.stepReasons) {
           const li = document.createElement('li');
           li.textContent = `${r.reason} (${r.pctOfCohort}% of cohort)`;
@@ -176,18 +176,18 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
         panel.appendChild(rList);
       } else {
         const noFailMsg = document.createElement('p');
-        noFailMsg.className = 'muted-note funnel-note';
+        noFailMsg.className = 'note funnel__note';
         noFailMsg.textContent = `0% of the ${step.enteredCount.toLocaleString()} personas reaching this step failed.`;
         panel.appendChild(noFailMsg);
       }
 
       const fixesTitle = document.createElement('h4');
-      fixesTitle.className = 'funnel-subhead';
+      fixesTitle.className = 'eyebrow funnel__subhead';
       fixesTitle.textContent = 'Ways to improve';
       panel.appendChild(fixesTitle);
 
       const fixesList = document.createElement('ul');
-      fixesList.className = 'funnel-detail-list funnel-detail-list--fixes';
+      fixesList.className = 'funnel__list';
       for (const tip of getImprovementSuggestions(step, report.scenario)) {
         const li = document.createElement('li');
         li.textContent = tip;
@@ -216,43 +216,43 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
 
   if (!report.topBottlenecks || report.topBottlenecks.length === 0) {
     const cleanMsg = document.createElement('p');
-    cleanMsg.className = 'muted-note';
+    cleanMsg.className = 'note';
     cleanMsg.textContent = 'No major friction rules triggered across this simulated cohort.';
     container.appendChild(cleanMsg);
   } else {
     const list = document.createElement('ul');
-    list.className = 'bottleneck-list';
+    list.className = 'bottlenecks';
 
     for (const item of report.topBottlenecks) {
       const { heading, detail } = parseBottleneckReason(item.reason);
 
       const li = document.createElement('li');
-      li.className = 'bottleneck-item';
+      li.className = 'bottlenecks__item';
 
       const copy = document.createElement('div');
-      copy.className = 'bottleneck-copy';
+      copy.className = 'bottlenecks__copy';
 
       const title = document.createElement('div');
-      title.className = 'bottleneck-title';
+      title.className = 'bottlenecks__title';
       title.textContent = heading;
       copy.appendChild(title);
 
       if (detail) {
         const desc = document.createElement('div');
-        desc.className = 'bottleneck-detail';
+        desc.className = 'bottlenecks__detail';
         desc.textContent = detail;
         copy.appendChild(desc);
       }
 
       const stat = document.createElement('div');
-      stat.className = 'bottleneck-stat';
+      stat.className = 'bottlenecks__stat';
 
       const pct = document.createElement('span');
-      pct.className = 'bottleneck-pct';
+      pct.className = 'bottlenecks__pct';
       pct.textContent = `${item.rateOfCohort}%`;
 
       const sub = document.createElement('span');
-      sub.className = 'bottleneck-sub';
+      sub.className = 'bottlenecks__sub';
       sub.textContent = `of cohort (${item.count.toLocaleString()})`;
 
       stat.append(pct, sub);
@@ -265,33 +265,33 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
 
   if (report.sampleFailures?.length > 0 && typeof onInspectFailure === 'function') {
     const sampleLabel = document.createElement('h3');
-    sampleLabel.className = 'muted-note';
+    sampleLabel.className = 'note';
     sampleLabel.textContent = 'Inspect sample failing persona in Persona Generator:';
 
     const btnRow = document.createElement('div');
-    btnRow.className = 'sample-failures';
+    btnRow.className = 'failures';
 
     report.sampleFailures.forEach(({ persona, reasons = [], failedAtStep }) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'sample-failure-btn';
+      btn.className = 'failures__btn';
       btn.setAttribute(
         'aria-label',
         `View ${persona.demographics.fullName} in Persona Generator`
       );
 
       const content = document.createElement('span');
-      content.className = 'sample-failure-body';
+      content.className = 'failures__body';
 
       const title = document.createElement('span');
-      title.className = 'sample-failure-title';
+      title.className = 'failures__title';
       const stepLabel = formatStepTitle(failedAtStep);
       title.textContent = stepLabel
         ? `${persona.demographics.fullName} @ ${stepLabel}`
         : persona.demographics.fullName;
 
       const meta = document.createElement('span');
-      meta.className = 'sample-failure-meta';
+      meta.className = 'failures__meta';
 
       const hasTag = reasons.some((r) => /\(interruption-sensitive\)/i.test(r));
       const cleanedReasons = reasons
@@ -306,13 +306,13 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
       finalDetails.forEach((detail, idx) => {
         if (idx > 0) {
           const sep = document.createElement('span');
-          sep.className = 'sample-failure-sep';
+          sep.className = 'failures__sep';
           sep.setAttribute('aria-hidden', 'true');
           sep.textContent = '|';
           meta.appendChild(sep);
         }
         const span = document.createElement('span');
-        span.className = 'sample-failure-detail';
+        span.className = 'failures__detail';
         span.textContent = detail;
         meta.appendChild(span);
       });
@@ -320,7 +320,7 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
       content.append(title, meta);
 
       const badge = document.createElement('span');
-      badge.className = 'pill-btn';
+      badge.className = 'pill pill--choice';
       badge.setAttribute('aria-hidden', 'true');
 
       const badgeLabel = document.createElement('span');
@@ -342,13 +342,13 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
 
 function createOutcomeSegment(pct, modifierClass, outcomeName, countVal) {
   const seg = document.createElement('div');
-  seg.className = `cohort-seg ${modifierClass}`;
+  seg.className = `bar__seg ${modifierClass}`;
   seg.style.width = `${pct}%`;
   seg.title = `${outcomeName}: ${pct}% (${Number(countVal || 0).toLocaleString()})`;
 
   if (pct >= 10) {
     const label = document.createElement('span');
-    label.className = 'cohort-seg-label';
+    label.className = 'bar__seg-label';
     label.textContent = `${pct}%`;
     seg.appendChild(label);
   }
@@ -358,34 +358,34 @@ function createOutcomeSegment(pct, modifierClass, outcomeName, countVal) {
 
 function renderDemographicChartSection(demographics) {
   const section = document.createElement('div');
-  section.className = 'demo-chart-section';
+  section.className = 'breakdown';
 
   const heading = document.createElement('h3');
   heading.textContent = 'Tested Cohort Breakdown';
   section.appendChild(heading);
 
   const headerBar = document.createElement('div');
-  headerBar.className = 'cohort-breakdown-header';
+  headerBar.className = 'breakdown__head';
 
   const pills = document.createElement('div');
-  pills.className = 'demo-dimension-pills';
+  pills.className = 'breakdown__dims';
   pills.setAttribute('role', 'tablist');
   pills.setAttribute('aria-label', 'Cohort breakdown dimension');
 
   const legend = document.createElement('div');
-  legend.className = 'cohort-legend';
+  legend.className = 'legend';
   legend.setAttribute('aria-label', 'Outcome legend');
   legend.innerHTML = `
-    <span class="cohort-legend-item">
-      <span class="cohort-legend-dot cohort-legend-dot--pass" aria-hidden="true"></span>
+    <span class="legend__item">
+      <span class="legend__dot legend__dot--pass" aria-hidden="true"></span>
       <span>Passed</span>
     </span>
-    <span class="cohort-legend-item">
-      <span class="cohort-legend-dot cohort-legend-dot--friction" aria-hidden="true"></span>
+    <span class="legend__item">
+      <span class="legend__dot legend__dot--friction" aria-hidden="true"></span>
       <span>Friction</span>
     </span>
-    <span class="cohort-legend-item">
-      <span class="cohort-legend-dot cohort-legend-dot--fail" aria-hidden="true"></span>
+    <span class="legend__item">
+      <span class="legend__dot legend__dot--fail" aria-hidden="true"></span>
       <span>Failed</span>
     </span>
   `;
@@ -393,7 +393,7 @@ function renderDemographicChartSection(demographics) {
   headerBar.append(pills, legend);
 
   const chartBody = document.createElement('div');
-  chartBody.className = 'demo-bar-list';
+  chartBody.className = 'bar-list';
 
   function drawDimension(dimKey, activeBtn) {
     pills.querySelectorAll('button').forEach((b) => {
@@ -411,23 +411,23 @@ function renderDemographicChartSection(demographics) {
       const barWidthPct = ((row.count || 0) / maxCount) * 100;
 
       const item = document.createElement('div');
-      item.className = 'demo-bar-row cohort-row';
+      item.className = 'bar';
 
       const meta = document.createElement('div');
-      meta.className = 'demo-bar-meta cohort-row-meta';
+      meta.className = 'bar__meta';
 
       const lbl = document.createElement('span');
-      lbl.className = 'demo-bar-label';
+      lbl.className = 'eyebrow';
       lbl.textContent = row.label;
 
       const stat = document.createElement('span');
-      stat.className = 'demo-bar-stat';
+      stat.className = 'bar__stat';
       stat.textContent = `${Number(row.count || 0).toLocaleString()} (${row.pct}%)`;
 
       meta.append(lbl, stat);
 
       const track = document.createElement('div');
-      track.className = 'demo-bar-track cohort-track';
+      track.className = 'bar__track bar__track--stacked';
       track.style.width = `${barWidthPct}%`;
       track.setAttribute(
         'aria-label',
@@ -435,15 +435,15 @@ function renderDemographicChartSection(demographics) {
       );
 
       if (passPct > 0) {
-        track.appendChild(createOutcomeSegment(passPct, 'cohort-seg--pass', 'Passed', row.passed));
+        track.appendChild(createOutcomeSegment(passPct, 'bar__seg--pass', 'Passed', row.passed));
       }
       if (frictionPct > 0) {
         track.appendChild(
-          createOutcomeSegment(frictionPct, 'cohort-seg--friction', 'Friction', row.friction)
+          createOutcomeSegment(frictionPct, 'bar__seg--friction', 'Friction', row.friction)
         );
       }
       if (failPct > 0) {
-        track.appendChild(createOutcomeSegment(failPct, 'cohort-seg--fail', 'Failed', row.failed));
+        track.appendChild(createOutcomeSegment(failPct, 'bar__seg--fail', 'Failed', row.failed));
       }
 
       item.append(meta, track);
@@ -457,7 +457,7 @@ function renderDemographicChartSection(demographics) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.role = 'tab';
-    btn.className = 'pill-btn';
+    btn.className = 'pill pill--choice';
     btn.textContent = dim.label;
     btn.addEventListener('click', () => drawDimension(dim.key, btn));
     pills.appendChild(btn);

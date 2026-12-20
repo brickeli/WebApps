@@ -13,5 +13,10 @@ export function initTheme() {
 export function applyTheme(theme) {
   if (!VALID_THEMES.includes(theme)) return;
   document.documentElement.setAttribute('data-theme', theme);
-  localStorage.setItem(STORAGE_KEY, theme);
+  try { localStorage.setItem(STORAGE_KEY, theme); } catch (_) { /* storage unavailable: theme still applies for this visit */ }
+}
+
+export function currentTheme() {
+  const t = document.documentElement.getAttribute('data-theme');
+  return VALID_THEMES.includes(t) ? t : 'light';
 }

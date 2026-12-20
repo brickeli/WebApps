@@ -2,9 +2,11 @@
 import { generatePersona } from './engine/generator.js';
 import { buildNarrative } from './data/narratives.js';
 import { renderPersonaDossier } from './ui/renderer.js';
-import { initTheme, applyTheme } from './ui/theme.js';
+import { initTheme } from './ui/theme.js';
+import { initSettings } from './ui/settings.js';
 import { loadSavedPersonas, persistSavedPersonas, renderPersonaTabs } from './ui/tabs.js';
 import { loadLocks, persistLocks } from './data/lockStore.js';
+import { downloadCsv, personaToCsv, personasToCsv, personaFilename, personasFilename } from './data/exporters.js';
 
 const state = {
   outlierFactor: 1.0,
@@ -13,6 +15,11 @@ const state = {
   savedPersonas: loadSavedPersonas(),
   activeTabId: 'live'
 };
+
+function announceStatus(msg) {
+  const el = document.getElementById('status-announcer');
+  if (el) el.textContent = msg;
+}
 
 function getDisplayedPersona() {
   if (state.activeTabId === 'live') return state.livePersona;
@@ -62,6 +69,12 @@ function syncUI() {
     const alreadySaved = persona && state.savedPersonas.some((p) => p.id === persona.id);
     saveBtn.disabled = Boolean(isViewingSaved || alreadySaved);
     saveBtn.textContent = alreadySaved ? 'Saved' : 'Save Persona';
+  }
+
+  const exportAll = document.getElementById('export-saved-btn');
+  if (exportAll) {
+    exportAll.disabled = state.savedPersonas.length === 0;
+    exportAll.textContent = state.savedPersonas.length ? `Export all saved (${state.savedPersonas.length})` : 'Export all saved';
   }
 
   renderPersonaTabs({
@@ -142,9 +155,20 @@ function bindControls() {
   const saveBtn = document.getElementById('save-persona-btn');
   const slider = document.getElementById('outlier-slider');
   const sliderValue = document.getElementById('outlier-value');
-  const themeSelect = document.getElementById('theme-select');
 
   saveBtn?.addEventListener('click', saveCurrentPersona);
+
+  document.getElementById('export-persona-btn')?.addEventListener('click', () => {
+    const persona = getDisplayedPersona();
+    if (!persona) return;
+    downloadCsv(personaFilename(persona), personaToCsv(persona));
+    announceStatus(`Exported ${persona.demographics.fullName} as CSV.`);
+  });
+  document.getElementById('export-saved-btn')?.addEventListener('click', () => {
+    if (!state.savedPersonas.length) return;
+    downloadCsv(personasFilename(state.savedPersonas.length), personasToCsv(state.savedPersonas));
+    announceStatus(`Exported ${state.savedPersonas.length} saved persona${state.savedPersonas.length === 1 ? '' : 's'} as CSV.`);
+  });
 
   slider?.addEventListener('input', (event) => {
     const val = parseFloat(event.target.value);
@@ -156,17 +180,11 @@ function bindControls() {
 
   slider?.addEventListener('change', createNewLivePersona);
 
-  themeSelect?.addEventListener('change', (event) => {
-    applyTheme(event.target.value);
-  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const activeTheme = initTheme();
-  const themeSelect = document.getElementById('theme-select');
-  if (themeSelect) {
-    themeSelect.value = activeTheme;
-  }
+  initTheme();
+  initSettings();
 
   bindControls();
 

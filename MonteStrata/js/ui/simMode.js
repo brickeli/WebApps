@@ -15,7 +15,7 @@ const el = (tag, props = {}, ...kids) => {
 function renderDetail(mode, box) {
   box.replaceChildren();
   if (mode === 'standard') {
-    box.append(el('p', { className: 'muted-note', textContent: 'Random cohort drawn from the baseline distributions. No locks or saved personas are applied.' }));
+    box.append(el('p', { className: 'note', textContent: 'Random cohort drawn from the baseline distributions. No locks or saved personas are applied.' }));
     return;
   }
 
@@ -23,14 +23,14 @@ function renderDetail(mode, box) {
     const locks = loadLocks();
     const entries = Object.entries(locks).filter(([, v]) => v !== null && v !== undefined);
     if (!entries.length) {
-      box.append(el('p', { className: 'muted-note' }, 'No attributes are locked, so this runs like a standard simulation. Lock attributes on the ', el('a', { href: 'index.html', textContent: 'Persona Generator' }), ' to constrain the cohort.'));
+      box.append(el('p', { className: 'note' }, 'No attributes are locked, so this runs like a standard simulation. Lock attributes on the ', el('a', { href: 'index.html', textContent: 'Persona Generator' }), ' to constrain the cohort.'));
       return;
     }
-    box.append(el('p', { className: 'muted-note', textContent: `Random cohort with ${entries.length} locked attribute${entries.length === 1 ? '' : 's'}. Unlocked attributes are still sampled, and anything that depends on a locked value follows it.` }));
-    const list = el('ul', { className: 'sim-mode-list' });
+    box.append(el('p', { className: 'note', textContent: `Random cohort with ${entries.length} locked attribute${entries.length === 1 ? '' : 's'}. Unlocked attributes are still sampled, and anything that depends on a locked value follows it.` }));
+    const list = el('ul', { className: 'mode-picker__list' });
     entries.forEach(([k, v]) => list.append(el('li', {}, el('strong', { textContent: `${prettyLockKey(k)}: ` }), String(v))));
     box.append(list);
-    const clear = el('button', { type: 'button', className: 'btn-secondary', textContent: 'Clear all locks' });
+    const clear = el('button', { type: 'button', className: 'btn btn--secondary', textContent: 'Clear all locks' });
     clear.addEventListener('click', () => { persistLocks({}); renderDetail(mode, box); });
     box.append(clear);
     return;
@@ -38,14 +38,14 @@ function renderDetail(mode, box) {
 
   const saved = loadSavedPersonas();
   if (!saved.length) {
-    box.append(el('p', { className: 'muted-note' }, 'No saved personas yet. Save some on the ', el('a', { href: 'index.html', textContent: 'Persona Generator' }), ' to run them here.'));
+    box.append(el('p', { className: 'note' }, 'No saved personas yet. Save some on the ', el('a', { href: 'index.html', textContent: 'Persona Generator' }), ' to run them here.'));
     return;
   }
-  box.append(el('p', { className: 'muted-note', textContent: 'Fixed cohort: the cohort size is split evenly across the selected personas. Variation then comes from the simulated attempts, so each rate is that persona\'s chance of completing.' }));
-  const list = el('div', { className: 'sim-mode-checks' });
+  box.append(el('p', { className: 'note', textContent: 'Fixed cohort: the cohort size is split evenly across the selected personas. Variation then comes from the simulated attempts, so each rate is that persona\'s chance of completing.' }));
+  const list = el('div', { className: 'mode-picker__checks' });
   saved.forEach((p) => {
     const cb = el('input', { type: 'checkbox', checked: true, value: p.id });
-    const label = el('label', { className: 'checkbox-row' }, cb, el('span', { textContent: `${p.demographics?.fullName || 'Persona'} (${p.demographics?.age ?? '?'}) · ${p.demographics?.occupation || ''}` }));
+    const label = el('label', { className: 'check' }, cb, el('span', { textContent: `${p.demographics?.fullName || 'Persona'} (${p.demographics?.age ?? '?'}) · ${p.demographics?.occupation || ''}` }));
     list.append(label);
   });
   box.append(list);

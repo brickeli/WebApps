@@ -103,18 +103,7 @@ export const DISTRIBUTIONS = {
   },
 
   accessibility: {
-    sensoryMotorBaseline: {
-      'None (baseline)': 66,
-      'Deuteranopia (red-green CVD)': 12,
-      'Temporary strain / one-handed use': 14,
-      'Low vision': 8
-    },
-    cognitiveLoadBaseline: {
-      'Steady focus; prefers clear hierarchy': 48,
-      'ADHD / task-switching friction': 18,
-      'Dyslexia / dense-text fatigue': 16,
-      'High situational distraction; short attention span': 18
-    },
+    // sensoryMotor and cognitiveLoad are sampled from DISABILITY_2022 (see sensoryMotorWeights / cognitiveLoadWeights)
     assistiveTechBaseline: {
       'None (standard input)': 76,
       'Browser zoom (125%–150%)': 14,
@@ -210,6 +199,115 @@ export const DISTRIBUTIONS = {
 };
 
 /**
+ * CDC Disability and Health Data System (DHDS), 2022 (BRFSS), US adults 18+.
+ * Source file: 2022 disability estimates CSV supplied with the project. Values are percentages.
+ *  - age rows are crude prevalence by age group
+ *  - sex and race/ethnicity rows are AGE-ADJUSTED prevalence, so they are used only as ratios against the
+ *    overall age-adjusted rate (see disabilityRates) and never multiplied onto a crude rate directly.
+ * Types: vision, hearing, mobility (serious difficulty walking/climbing stairs), cognitive (serious difficulty
+ * concentrating, remembering or making decisions). Self-care and independent-living disability are subsets of
+ * these and are not modelled separately.
+ */
+export const DISABILITY_2022 = {
+  overall: { any: 28.7, vision: 5.5, hearing: 6.2, mobility: 12.2, cognitive: 13.9 },
+  age: {
+    '18-44': { any: 23.6, vision: 4.0, hearing: 2.9, mobility: 4.7, cognitive: 16.2 },
+    '45-64': { any: 29.1, vision: 6.7, hearing: 6.2, mobility: 16.8, cognitive: 11.7 },
+    '65+': { any: 43.9, vision: 8.2, hearing: 16.4, mobility: 27.5, cognitive: 10.4 }
+  },
+  sex: {
+    'Male': { any: 26.7, vision: 5.0, hearing: 7.7, mobility: 10.6, cognitive: 12.3 },
+    'Female': { any: 30.6, vision: 6.0, hearing: 4.9, mobility: 13.7, cognitive: 15.5 }
+  },
+  race: {
+    'White, non-Hispanic': { any: 27.4, vision: 4.0, hearing: 6.2, mobility: 10.9, cognitive: 13.7 },
+    'Black, non-Hispanic': { any: 30.6, vision: 7.6, hearing: 4.8, mobility: 16.0, cognitive: 13.7 },
+    'Hispanic': { any: 33.4, vision: 9.4, hearing: 6.5, mobility: 15.3, cognitive: 15.9 },
+    'Asian, non-Hispanic': { any: 18.1, vision: 3.9, hearing: 3.7, mobility: 6.5, cognitive: 7.3 },
+    'Native Hawaiian or Other Pacific Islander, non-Hispanic': { any: 31.6, vision: 8.6, hearing: 7.7, mobility: 13.2, cognitive: 17.1 },
+    'American Indian or Alaska Native, non-Hispanic': { any: 38.7, vision: 7.5, hearing: 10.2, mobility: 18.4, cognitive: 21.6 },
+    'Other / Multirace, non-Hispanic': { any: 38.7, vision: 7.9, hearing: 8.1, mobility: 17.2, cognitive: 21.2 }
+  }
+};
+
+// --- Accessibility sampling driven by the CDC 2022 file above -------------------------------------------------
+const CDC_AGE_BAND = { '18-29': '18-44', '30-49': '18-44', '50-64': '45-64', '65+': '65+' };
+const CDC_SEX = { Man: 'Male', Woman: 'Female' };
+const CDC_RACE = {
+  'White / European heritage': ['White, non-Hispanic'],
+  'Middle Eastern / North African (MENA)': ['White, non-Hispanic'], // US federal standards classify MENA as White
+  'Asian / Asian diaspora': ['Asian, non-Hispanic'],
+  'Hispanic / Latino / Latina / Latine': ['Hispanic'],
+  'Black / African / Afro-Caribbean': ['Black, non-Hispanic'],
+  'Indigenous / Multiracial / Other': ['American Indian or Alaska Native, non-Hispanic', 'Other / Multirace, non-Hispanic']
+};
+const DISABILITY_TYPES = ['vision', 'hearing', 'mobility', 'cognitive'];
+const round1 = (x) => Math.round(x * 10) / 10;
+
+/**
+ * Percent of adults with each disability type for a persona's age band, scaled by sex and race/ethnicity.
+ *  - Age drives the base rate (crude prevalence).
+ *  - Sex and race/ethnicity multiply it by (group rate / overall rate), both age-adjusted, clamped to 0.4x-1.8x.
+ *  - An overlap factor (any disability / sum of the four types) keeps people with several types from being
+ *    counted once per type, so the total tracks the "any disability" rate.
+ * Unknown age, sex or race values fall back to neutral (1.0x). The CDC file is US data and is applied to all
+ * personas as an approximation.
+ */
+export function disabilityRates({ ageGroup, gender, raceEthnicity } = {}) {
+  const age = DISABILITY_2022.age[CDC_AGE_BAND[ageGroup] ?? '18-44'];
+  const overlap = age.any / DISABILITY_TYPES.reduce((sum, type) => sum + age[type], 0);
+  const sex = DISABILITY_2022.sex[CDC_SEX[gender]];
+  const races = (CDC_RACE[raceEthnicity] || []).map((k) => DISABILITY_2022.race[k]);
+  const rates = {};
+  for (const type of DISABILITY_TYPES) {
+    const sexRatio = sex ? sex[type] / DISABILITY_2022.overall[type] : 1;
+    const raceRatio = races.length
+      ? races.reduce((sum, r) => sum + r[type], 0) / races.length / DISABILITY_2022.overall[type]
+      : 1;
+    const scale = Math.min(1.8, Math.max(0.4, sexRatio * raceRatio));
+    rates[type] = round1(age[type] * overlap * scale);
+  }
+  return rates;
+}
+
+function sensoryMotorWeights(ctx) {
+  const r = disabilityRates(ctx);
+  const w = {};
+  // From the CDC file
+  w[ctx.ageGroup === '65+' ? 'Low vision / contrast sensitivity' : 'Low vision'] = r.vision;
+  w['Hearing / auditory fatigue'] = r.hearing;
+  w['Limited mobility / reduced dexterity'] = r.mobility;
+  // Not in the CDC file: functional and situational labels carried over from the earlier model
+  if (ctx.ageGroup === '65+') w['Presbyopia & mild tremor'] = 20;
+  else if (ctx.ageGroup === '50-64') {
+    w['Presbyopia (needs larger type)'] = 28;
+    w['RSI / wrist strain'] = 14;
+  } else w['Temporary strain / one-handed use'] = 14;
+  // Red-green colour-vision deficiency: about 8% of men and 0.5% of women (general epidemiology, not the CDC file)
+  w['Deuteranopia (red-green CVD)'] = ctx.gender === 'Man' ? 8 : ctx.gender === 'Woman' ? 0.5 : 4.3;
+  const used = Object.values(w).reduce((sum, x) => sum + x, 0);
+  w['None (baseline)'] = round1(Math.max(5, 100 - used));
+  return w;
+}
+
+function cognitiveLoadWeights(ctx) {
+  const r = disabilityRates(ctx);
+  // The CDC cognitive item (concentrating, remembering, deciding) is split across the two disability-linked
+  // labels in the ratio the earlier model used (ADHD 18 : dyslexia 16).
+  const situational =
+    ctx.bandwidth === 'Interrupted / multitasking shifts' || ctx.household === 'Parent / caregiver in household' ? 44 : 18;
+  const adhd = round1((r.cognitive * 18) / 34);
+  const dyslexia = round1(r.cognitive - adhd);
+  const steady = round1(Math.max(5, 100 - situational - r.cognitive));
+  return {
+    [situational > 18 ? 'Steady focus when unhurried' : 'Steady focus; prefers clear hierarchy']: steady,
+    'ADHD / task-switching friction': adhd,
+    'Dyslexia / dense-text fatigue': dyslexia,
+    'High situational distraction; short attention span': situational
+  };
+}
+
+/**
  * Returns a weight map conditioned on upstream sampled traits.
  */
 export function getConditionalWeights(node, context = {}) {
@@ -218,50 +316,112 @@ export function getConditionalWeights(node, context = {}) {
     case 'occupation': {
       if (context.ageGroup === '65+') {
         return {
-          'Retired Specialist': 58,
-          'Part-time Consultant': 20,
-          'Volunteer / Community Coordinator': 12,
-          'Small Business Advisor': 10
+          'Retired Specialist': 24,
+          'Retired Educator': 10,
+          'Retired Healthcare Professional': 9,
+          'Retired Administrator': 9,
+          'Retired Tradesperson': 8,
+          'Part-time Consultant': 10,
+          'Volunteer / Community Coordinator': 10,
+          'Small Business Advisor': 6,
+          'Seasonal / Part-time Retail': 5,
+          'Full-time Caregiver': 5,
+          'Homemaker': 4
         };
       }
       if (context.ageGroup === '18-29') {
         return {
-          'Junior Designer / Developer': 22,
-          'Retail / Service Specialist': 24,
-          'Graduate / Trade Student': 20,
-          'Operations / Support Associate': 18,
-          'Freelance Creator': 16
+          'Retail / Service Specialist': 16,
+          'Graduate / Trade Student': 14,
+          'Junior Designer / Developer': 12,
+          'Operations / Support Associate': 11,
+          'Freelance Creator': 9,
+          'Food Service / Hospitality Staff': 9,
+          'Customer Support Agent': 8,
+          'Warehouse / Delivery Associate': 7,
+          'Healthcare Assistant / EMT': 5,
+          'Sales Associate': 5,
+          'Apprentice / Skilled Trades Trainee': 4
         };
       }
+      if (context.ageGroup === '50-64') {
+        return {
+          'Product / Project Manager': 11,
+          'Operations / Field Supervisor': 11,
+          'Financial / Administrative Analyst': 10,
+          'Educator / Trainer': 10,
+          'Healthcare / Lab Technician': 8,
+          'Registered Nurse / Clinical Staff': 8,
+          'Skilled Trades / Construction': 8,
+          'Small Business Owner': 7,
+          'Government / Public Sector Administrator': 7,
+          'Sales / Account Representative': 6,
+          'Software Engineer / Developer': 5,
+          'Legal / Compliance Specialist': 4,
+          'Warehouse / Logistics Associate': 3,
+          'Customer Support Agent': 2
+        };
+      }
+      // 30-49
       return {
-        'Product / Project Manager': 22,
-        'Healthcare / Lab Technician': 18,
-        'Educator / Trainer': 16,
-        'Financial / Administrative Analyst': 22,
-        'Operations / Field Supervisor': 22
+        'Product / Project Manager': 11,
+        'Software Engineer / Developer': 10,
+        'Financial / Administrative Analyst': 10,
+        'Operations / Field Supervisor': 9,
+        'Educator / Trainer': 8,
+        'Healthcare / Lab Technician': 8,
+        'Registered Nurse / Clinical Staff': 7,
+        'Sales / Account Representative': 7,
+        'Skilled Trades / Construction': 6,
+        'Customer Support Agent': 5,
+        'Small Business Owner': 5,
+        'Warehouse / Logistics Associate': 4,
+        'Government / Public Sector Administrator': 4,
+        'Legal / Compliance Specialist': 3,
+        'Marketing / Communications Specialist': 3
       };
     }
 
     case 'salaryRange': {
+      const occ = context.occupation || '';
       const hasGradOrBachelors =
         context.educationLevel?.includes("Bachelor's") ||
         context.educationLevel?.includes("Master's / Doctorate");
+      const professional = ['Manager', 'Analyst', 'Developer', 'Engineer', 'Legal', 'Nurse'].some((k) => occ.includes(k));
+      const hourly = ['Retail', 'Food Service', 'Warehouse', 'Customer Support', 'Sales Associate', 'Delivery', 'Assistant'].some((k) => occ.includes(k));
 
-      if (context.ageGroup === '18-29' || context.occupation?.includes('Student') || context.occupation?.includes('Retail')) {
+      if (occ.includes('Retired') || occ.includes('Homemaker') || occ.includes('Caregiver') || occ.includes('Volunteer')) {
         return {
-          '$25,000 – $44,999': 46,
-          '$45,000 – $64,999': 34,
-          '$65,000 – $94,999': 15,
-          '$95,000+': 5
+          'Under $25,000': 26,
+          '$25,000 – $44,999': 34,
+          '$45,000 – $64,999': 24,
+          '$65,000 – $94,999': 12,
+          '$95,000+': 4
         };
       }
-      if (hasGradOrBachelors && (context.occupation?.includes('Manager') || context.occupation?.includes('Analyst') || context.occupation?.includes('Developer'))) {
+      if (context.ageGroup === '18-29' || occ.includes('Student') || occ.includes('Apprentice') || hourly) {
         return {
-          '$45,000 – $64,999': 16,
-          '$65,000 – $94,999': 38,
-          '$95,000 – $139,999': 32,
-          '$140,000+': 14
+          'Under $25,000': context.ageGroup === '18-29' ? 12 : 6,
+          '$25,000 – $44,999': 44,
+          '$45,000 – $64,999': 30,
+          '$65,000 – $94,999': 11,
+          '$95,000+': 3
         };
+      }
+      if (hasGradOrBachelors && professional) {
+        return context.ageGroup === '50-64'
+          ? {
+              '$45,000 – $64,999': 10,
+              '$65,000 – $94,999': 32,
+              '$95,000 – $139,999': 36,
+              '$140,000+': 22
+            }
+          : {
+              '$45,000 – $64,999': 16,
+              '$65,000 – $94,999': 38,
+              '$95,000 – $139,999': 32,
+              '$140,000+': 14
+            };
       }
       return {
         'Under $25,000': 14,
@@ -273,6 +433,7 @@ export function getConditionalWeights(node, context = {}) {
     }
 
     case 'educationLevel': {
+      const occ = context.occupation || '';
       if (context.ageGroup === '18-29') {
         return {
           'Some college / In progress': 34,
@@ -282,12 +443,39 @@ export function getConditionalWeights(node, context = {}) {
           "Master's / Doctorate": 4
         };
       }
-      if (context.occupation?.includes('Engineer') || context.occupation?.includes('Manager') || context.occupation?.includes('Analyst')) {
+      if (['Engineer', 'Manager', 'Analyst', 'Legal', 'Developer'].some((k) => occ.includes(k))) {
         return {
           "Bachelor's degree": 54,
           "Master's / Doctorate": 28,
           'Some college / Associate degree': 12,
           'Trade / Technical certification': 6
+        };
+      }
+      if (['Nurse', 'Educator', 'Healthcare', 'Lab Technician', 'Government'].some((k) => occ.includes(k))) {
+        return {
+          "Bachelor's degree": 42,
+          "Master's / Doctorate": 20,
+          'Some college / Associate degree': 26,
+          'Trade / Technical certification': 8,
+          'High school / GED': 4
+        };
+      }
+      if (['Skilled Trades', 'Warehouse', 'Delivery', 'Food Service', 'Customer Support', 'Tradesperson'].some((k) => occ.includes(k))) {
+        return {
+          'High school / GED': 44,
+          'Trade / Technical certification': 24,
+          'Some college / Associate degree': 22,
+          "Bachelor's degree": 9,
+          "Master's / Doctorate": 1
+        };
+      }
+      if (context.ageGroup === '65+') {
+        return {
+          'High school / GED': 32,
+          'Some college / Associate degree': 24,
+          "Bachelor's degree": 22,
+          'Trade / Technical certification': 10,
+          "Master's / Doctorate": 12
         };
       }
       return {
@@ -383,6 +571,15 @@ export function getConditionalWeights(node, context = {}) {
           'Creative expression & side projects': 16
         };
       }
+      if (context.ageGroup === '50-64') {
+        return {
+          'Financial stability & retirement readiness': 32,
+          'Work-life balance & flexibility': 22,
+          'Health management & daily routine': 18,
+          'Family & caregiving responsibilities': 16,
+          'Career advancement & efficiency': 12
+        };
+      }
       return {
         'Financial stability & savings': 30,
         'Work-life balance & flexibility': 28,
@@ -393,6 +590,7 @@ export function getConditionalWeights(node, context = {}) {
 
     // --- Ecosystem ---
     case 'techSavviness': {
+      const occ = context.occupation || '';
       if (context.ageGroup === '65+') {
         return {
           'Methodical / Cautious': 48,
@@ -400,11 +598,32 @@ export function getConditionalWeights(node, context = {}) {
           'Power User': 16
         };
       }
-      if (context.occupation?.includes('Developer') || context.occupation?.includes('Analyst')) {
+      if (['Developer', 'Engineer', 'Analyst'].some((k) => occ.includes(k))) {
         return {
           'Methodical / Cautious': 10,
           'Everyday Functional': 42,
           'Power User': 48
+        };
+      }
+      if (['Designer', 'Marketing', 'Freelance'].some((k) => occ.includes(k))) {
+        return {
+          'Methodical / Cautious': 14,
+          'Everyday Functional': 46,
+          'Power User': 40
+        };
+      }
+      if (context.ageGroup === '18-29') {
+        return {
+          'Methodical / Cautious': 14,
+          'Everyday Functional': 50,
+          'Power User': 36
+        };
+      }
+      if (context.ageGroup === '50-64') {
+        return {
+          'Methodical / Cautious': 32,
+          'Everyday Functional': 50,
+          'Power User': 18
         };
       }
       return {
@@ -430,6 +649,13 @@ export function getConditionalWeights(node, context = {}) {
           'Budget Android Phone': 30
         };
       }
+      if (context.salaryRange === 'Under $25,000' || context.salaryRange === '$25,000 – $44,999') {
+        return {
+          'Mid-range Smartphone (Primary)': 42,
+          'Budget Smartphone + Shared Tablet': 34,
+          '13"–15" Laptop + Mid-range Smartphone': 24
+        };
+      }
       return {
         '13"–15" Laptop + Mid-range Smartphone': 44,
         'Mid-range Smartphone (Primary)': 34,
@@ -438,11 +664,30 @@ export function getConditionalWeights(node, context = {}) {
     }
 
     case 'connectivity': {
+      const nat = context.nationality || '';
+      const lowIncome = context.salaryRange === 'Under $25,000' || context.salaryRange === '$25,000 – $44,999';
+      const patchyInfrastructure = ['Nigeria', 'Kenya', 'Egypt', 'India', 'Philippines', 'Jamaica', 'Colombia', 'Brazil', 'Mexico'].includes(nat);
       if (context.environment === 'Commuting / transit' || context.environment === 'Outdoors / bright glare') {
         return {
-          'Fluctuating 4G / LTE': 46,
-          '5G with Dead Zones': 34,
-          'Throttled / High-Latency Mobile': 20
+          'Fluctuating 4G / LTE': patchyInfrastructure ? 54 : 46,
+          '5G with Dead Zones': patchyInfrastructure ? 24 : 34,
+          'Throttled / High-Latency Mobile': lowIncome || patchyInfrastructure ? 22 : 20
+        };
+      }
+      if (patchyInfrastructure) {
+        return {
+          'Stable Broadband Wi-Fi': lowIncome ? 30 : 44,
+          '5G / High-Speed Mobile': 22,
+          'Shared / Moderate Wi-Fi': 24,
+          'Fluctuating 4G / LTE': lowIncome ? 24 : 10
+        };
+      }
+      if (lowIncome) {
+        return {
+          'Stable Broadband Wi-Fi': 44,
+          '5G / High-Speed Mobile': 24,
+          'Shared / Moderate Wi-Fi': 22,
+          'Throttled / High-Latency Mobile': 10
         };
       }
       return {
@@ -453,36 +698,11 @@ export function getConditionalWeights(node, context = {}) {
     }
 
     // --- Accessibility ---
-    case 'sensoryMotor': {
-      if (context.ageGroup === '65+') {
-        return {
-          'Presbyopia & mild tremor': 36,
-          'Low vision / contrast sensitivity': 28,
-          'None (baseline)': 24,
-          'Hearing / auditory fatigue': 12
-        };
-      }
-      if (context.ageGroup === '50-64') {
-        return {
-          'None (baseline)': 46,
-          'Presbyopia (needs larger type)': 28,
-          'Deuteranopia (red-green CVD)': 12,
-          'RSI / wrist strain': 14
-        };
-      }
-      return DISTRIBUTIONS.accessibility.sensoryMotorBaseline;
-    }
+    case 'sensoryMotor':
+      return sensoryMotorWeights(context);
 
-    case 'cognitiveLoad': {
-      if (context.bandwidth === 'Interrupted / multitasking shifts' || context.household === 'Parent / caregiver in household') {
-        return {
-          'High situational distraction; short attention span': 44,
-          'ADHD / task-switching friction': 24,
-          'Steady focus when unhurried': 32
-        };
-      }
-      return DISTRIBUTIONS.accessibility.cognitiveLoadBaseline;
-    }
+    case 'cognitiveLoad':
+      return cognitiveLoadWeights(context);
 
     case 'assistiveTech': {
       if (context.sensoryMotor?.includes('Low vision')) {
@@ -492,7 +712,11 @@ export function getConditionalWeights(node, context = {}) {
           'Large system font + bold text': 20
         };
       }
-      if (context.sensoryMotor?.includes('tremor') || context.sensoryMotor?.includes('RSI')) {
+      if (
+        context.sensoryMotor?.includes('tremor') ||
+        context.sensoryMotor?.includes('RSI') ||
+        context.sensoryMotor?.includes('mobility')
+      ) {
         return {
           'Keyboard navigation + large targets': 45,
           'Voice dictation / sticky keys': 30,
@@ -612,11 +836,19 @@ export function getConditionalWeights(node, context = {}) {
     }
 
     case 'interruptions': {
+      const interruptiveRole = ['Nurse', 'Customer Support', 'Educator', 'Healthcare Assistant', 'Caregiver'].some((k) => (context.occupation || '').includes(k));
       if (context.household === 'Parent / caregiver in household' || context.bandwidth === 'Interrupted / multitasking shifts') {
         return {
           'Pulled away every few minutes (kids, calls, tasks)': 52,
           'Occasional background pings or check-ins': 34,
           'Uninterrupted 20–45 minute focus stretch': 14
+        };
+      }
+      if (interruptiveRole) {
+        return {
+          'Pulled away every few minutes (kids, calls, tasks)': 40,
+          'Occasional background pings or check-ins': 38,
+          'Uninterrupted 20–45 minute focus stretch': 22
         };
       }
       return {

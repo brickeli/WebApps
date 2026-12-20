@@ -53,7 +53,7 @@ export function stepPenalties(step, index, persona, profile, overrides = {}) {
   if (ctx.interrupted && step.penalizesInterruptions) add(1, 'Frequent interruptions during step');
   if (ctx.hardClock && step.complexityScore >= 3) add(1, 'Hard time deadline on complex step');
   if (step.isHighStakes && (flags.tripleChecks || flags.rushes)) add(1, 'High-stakes step conflicts with commitment caution habit');
-  if (step.hasHardTimeout && (ctx.interrupted || flags.cautiousTech || flags.motor)) add(0.5, 'Hard session timeout pressure during step');
+  if (step.hasHardTimeout && (ctx.interrupted || flags.cautiousTech || flags.motor)) add(0.5 / (step.timeoutMult || 1), 'Hard session timeout pressure during step');
   if (step.inputModality === 'precision-pointer' && (flags.motor || ctx.oneHandedOrMoving || flags.phone)) add(1, 'Precision pointer control is hard on touch/keyboard/moving input');
 
   // Better-than-baseline design earns a small relief for the users it helps.
@@ -87,7 +87,7 @@ export function runPersona({ persona, profile, steps, scenario, overrides, seed,
   const totalBase = steps.reduce((s, x) => s + (x.estimatedSeconds || 0), 0);
 
   let frustration = 0, time = 0, errors = 0, out = 0, stop = m, dropReason = null;
-  const attempts = new Uint8Array(m), fails = new Uint8Array(m);
+  const attempts = new Uint8Array(m), fails = new Uint8Array(m), stepTime = new Float32Array(m); // seconds spent per step
   const stepReasons = Array.from({ length: m }, () => []); // active rules per step
   const failCauses = []; // sampled cause per failed attempt
   const flowReasons = [];
@@ -118,11 +118,11 @@ export function runPersona({ persona, profile, steps, scenario, overrides, seed,
       const z = randn(rng), uInt = rng(), uNet = rng(), uSucc = rng(), uAb = rng(), uCause = rng();
       let attemptTime = (st.estimatedSeconds || 30) * Math.exp(0.25 * z) * timeMult;
       if (ctx.interrupted && st.penalizesInterruptions && uInt < 0.5) attemptTime += 20 + 30 * uInt;
-      time += attemptTime;
+      time += attemptTime; stepTime[s] += attemptTime;
 
       let cause = null;
       if (connected && uNet < ctx.netDropP) { cause = FLOW_SPOTTY; frustration += 0.2; }
-      else if (st.hasHardTimeout && attemptTime > (st.estimatedSeconds || 30) * TIMEOUT_SLACK) cause = 'Hard session timeout pressure during step';
+      else if (st.hasHardTimeout && attemptTime > (st.estimatedSeconds || 30) * TIMEOUT_SLACK * (st.timeoutMult || 1)) cause = 'Hard session timeout pressure during step';
       else if (uSucc >= pSucc) {
         const weights = pen.items.map((i) => i.pts * LOGIT_PER_POINT);
         const w0 = Math.max(0.3, -base);
@@ -138,12 +138,12 @@ export function runPersona({ persona, profile, steps, scenario, overrides, seed,
       errors++; fails[s]++;
       failCauses.push({ step: s, reason: cause });
       frustration += (0.12 + 0.35 * difficulty) * (1.4 - t.patience);
-      time += (st.estimatedSeconds || 30) * 0.5;
+      time += (st.estimatedSeconds || 30) * 0.5; stepTime[s] += (st.estimatedSeconds || 30) * 0.5;
       if (time > budget) { out = 1; dropped = true; dropReason = ctx.shortBurst ? FLOW_BURST : ctx.hardClock ? 'Ran out of time under a hard clock' : 'Ran out of time or patience'; break; }
       if (a === maxAttempts) { out = 2; dropped = true; dropReason = `Ran out of attempts (${cause})`; break; }
       if (uAb < sigmoid(8 * (frustration - tol))) { out = 1; dropped = true; dropReason = `Gave up after repeated errors (${cause})`; break; }
     }
     if (dropped || !ok) { stop = s; break; }
   }
-  return { out, stop, time, errors, attempts, fails, stepReasons, flowReasons, failCauses, dropReason };
+  return { out, stop, time, errors, attempts, fails, stepTime, stepReasons, flowReasons, failCauses, dropReason };
 }

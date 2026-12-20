@@ -26,68 +26,74 @@
     <a class="skip-link" href="#main-dossier">Skip to persona dossier</a>
 
     <header class="topbar">
-      <div class="brand">
+      <div class="topbar__brand">
         <h1>MonteStrata</h1>
-        <p class="subtitle">Conditional UX Persona & Trait Distribution Engine</p>
+        <p class="topbar__subtitle">Conditional UX Persona & Trait Distribution Engine</p>
       </div>
 
-      <nav class="app-nav" aria-label="Primary workspace views">
-        <a href="index.html" class="nav-pill" aria-current="page">Persona Generator</a>
-        <a href="simulation.html" class="nav-pill">Monte Carlo Lab</a>
+      <nav class="topbar__nav" aria-label="Primary workspace views">
+        <a href="index.html" class="pill pill--nav" aria-current="page">Persona Generator</a>
+        <a href="simulation.html" class="pill pill--nav">Monte Carlo Lab</a>
       </nav>
 
-      <div class="controls" role="region" aria-label="Generation controls">
-        <label class="control-group" for="theme-select">
-          <span>Theme</span>
-          <select id="theme-select">
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-            <option value="high-contrast">High Contrast</option>
-          </select>
-        </label>
+      <div class="topbar__controls settings">
+        <button id="settings-btn" type="button" class="btn btn--secondary btn--icon" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+        <div id="settings-panel" class="settings__panel" role="dialog" aria-labelledby="settings-title" hidden>
+          <h2 id="settings-title" class="settings__title">Settings</h2>
+          <fieldset class="settings__group">
+            <legend>Theme</legend>
+            <label class="settings__option"><input type="radio" name="theme" value="light"> Light</label>
+            <label class="settings__option"><input type="radio" name="theme" value="dark"> Dark</label>
+            <label class="settings__option"><input type="radio" name="theme" value="high-contrast"> High contrast</label>
+          </fieldset>
+        </div>
       </div>
     </header>
 
-    <nav class="persona-tabs-bar" aria-label="Persona workspace tabs">
-      <div class="persona-tabs-row">
-        <div id="persona-tablist" class="persona-tablist" role="tablist"></div>
-        <label class="control-group" for="outlier-slider">
+    <nav class="persona-tabs" aria-label="Persona workspace tabs">
+      <div class="persona-tabs__row">
+        <div id="persona-tablist" class="persona-tabs__list" role="tablist"></div>
+        <label class="control" for="outlier-slider">
           <span>Outlier (&lambda;): <strong id="outlier-value">1.0</strong></span>
           <input id="outlier-slider" type="range" min="1" max="2.5" step="0.1" value="1.0" />
         </label>
-        <button id="save-persona-btn" type="button" class="btn-secondary">Save Persona</button>
+        <button id="save-persona-btn" type="button" class="btn btn--secondary">Save Persona</button>
+        <div class="export-group" role="group" aria-label="Export personas as CSV">
+          <button id="export-persona-btn" type="button" class="btn btn--secondary">Export persona</button>
+          <button id="export-saved-btn" type="button" class="btn btn--secondary">Export all saved</button>
+        </div>
       </div>
     </nav>
 
-    <main id="main-dossier" class="bento-grid" tabindex="-1">
-      <div id="persona-builder-host" class="builder-host" hidden></div>
-      <section class="card card-span-2" aria-labelledby="identity-heading">
-        <div class="card-header">
+    <main id="main-dossier" class="dossier" tabindex="-1">
+      <div id="persona-builder-host" hidden></div>
+      <section class="card card--wide" aria-labelledby="identity-heading">
+        <div class="card__header">
           <h2 id="identity-heading">Identity &amp; Narrative</h2>
         </div>
         <div id="identity-content"></div>
       </section>
 
       <section class="card" aria-labelledby="a11y-heading">
-        <div class="card-header">
+        <div class="card__header">
           <h2 id="a11y-heading">Accessibility &amp; Load</h2>
         </div>
         <div id="a11y-content"></div>
       </section>
 
       <section class="card" aria-labelledby="tech-heading">
-        <div class="card-header">
+        <div class="card__header">
           <h2 id="tech-heading">Tech Ecosystem</h2>
         </div>
         <div id="tech-content"></div>
       </section>
 
-      <section class="card card-span-2" aria-labelledby="behavior-heading">
+      <section class="card card--wide" aria-labelledby="behavior-heading">
         <h2 id="behavior-heading">Behavioral &amp; Situational Context</h2>
         <div id="behavior-content"></div>
       </section>
     </main>
-    <div id="status-announcer" class="sr-only" aria-live="polite"></div>
+    <div id="status-announcer" class="u-sr-only" aria-live="polite"></div>
 
     <script type="module" src="js/main.js"></script>
   </body>

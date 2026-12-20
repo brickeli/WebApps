@@ -3,7 +3,6 @@ import { createAvatarSvg } from './avatar.js';
 
 function createFieldRow(label, value) {
   const item = document.createElement('div');
-  item.className = 'meta-item';
 
   const dt = document.createElement('dt');
   dt.textContent = label;
@@ -59,7 +58,7 @@ const HEADER_LOCKS = [
 function renderHeaderLocks({ locks = {}, onToggleLock } = {}) {
   if (typeof onToggleLock !== 'function') return null;
   const row = document.createElement('div');
-  row.className = 'identity-locks';
+  row.className = 'identity__locks';
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', 'Lock identity attributes');
 
@@ -67,7 +66,7 @@ function renderHeaderLocks({ locks = {}, onToggleLock } = {}) {
     const isLocked = Boolean(locks[key]);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'identity-lock-btn';
+    btn.className = 'pill pill--lock';
     btn.setAttribute('aria-pressed', String(isLocked));
     btn.append(createLockIcon(isLocked), document.createTextNode(`${isLocked ? 'Unlock' : 'Lock'} ${label}`));
     btn.addEventListener('click', () => onToggleLock(key));
@@ -78,14 +77,14 @@ function renderHeaderLocks({ locks = {}, onToggleLock } = {}) {
 
 function renderKeyValueList(entries, { locks = {}, onToggleLock } = {}) {
   const list = document.createElement('dl');
-  list.className = 'meta-list';
+  list.className = 'meta';
 
   for (const [label, value, lockKey] of entries) {
     const row = document.createElement('div');
-    row.className = 'meta-row';
+    row.className = 'meta__row';
 
     const textGroup = document.createElement('div');
-    textGroup.className = 'meta-row-content';
+    textGroup.className = 'meta__body';
 
     const dt = document.createElement('dt');
     dt.textContent = label;
@@ -100,7 +99,7 @@ function renderKeyValueList(entries, { locks = {}, onToggleLock } = {}) {
       const isLocked = Boolean(locks[lockKey]);
       const lockBtn = document.createElement('button');
       lockBtn.type = 'button';
-      lockBtn.className = 'field-lock-btn';
+      lockBtn.className = 'meta__lock';
       lockBtn.setAttribute('aria-pressed', String(isLocked));
       lockBtn.setAttribute(
         'aria-label',
@@ -135,48 +134,46 @@ export function renderPersonaDossier(persona, { locks = {}, onToggleLock } = {})
   // 1. Identity & Narrative Card
   identityEl.replaceChildren();
   const headerRow = document.createElement('div');
-  headerRow.className = 'identity-header';
+  headerRow.className = 'identity';
 
   const avatar = createAvatarSvg(persona);
   const titleBlock = document.createElement('div');
-  titleBlock.className = 'identity-title-block';
+  titleBlock.className = 'identity__title';
 
   const nameHeading = document.createElement('h3');
-  nameHeading.className = 'persona-name';
+  nameHeading.className = 'identity__name';
   nameHeading.textContent = persona.demographics.fullName;
 
   const roleMeta = document.createElement('p');
-  roleMeta.className = 'persona-role';
+  roleMeta.className = 'identity__role';
   roleMeta.textContent = `${persona.demographics.occupation} · Age ${persona.demographics.age} (${persona.demographics.ageGroup}) · ${persona.demographics.nationality}`;
 
   titleBlock.append(nameHeading, roleMeta);
   const priorityBadge = document.createElement('div');
-  priorityBadge.className = 'identity-priority';
+  priorityBadge.className = 'identity__priority';
 
   const priorityLabel = document.createElement('span');
-  priorityLabel.className = 'identity-priority-label';
+  priorityLabel.className = 'identity__priority-label';
   priorityLabel.textContent = 'Top Priority';
 
   const priorityValue = document.createElement('span');
-  priorityValue.className = 'identity-priority-value';
+  priorityValue.className = 'identity__priority-value';
   priorityValue.textContent = persona.demographics.priorities?.[0] || 'Unspecified';
 
   priorityBadge.append(priorityLabel, priorityValue);
   headerRow.append(avatar, titleBlock, priorityBadge);
 
   const narrativeGroup = document.createElement('div');
-  narrativeGroup.className = 'narrative-entry';
 
   const quoteEl = document.createElement('blockquote');
-  quoteEl.className = 'persona-quote';
+  quoteEl.className = 'quote';
   quoteEl.textContent = `“${persona.narrative.quote}”`;
 
   const bioEl = document.createElement('p');
-  bioEl.className = 'bio-text';
   bioEl.textContent = persona.narrative.bio;
 
   const scenarioEl = document.createElement('p');
-  scenarioEl.className = 'scenario-text';
+  scenarioEl.className = 'callout';
   scenarioEl.textContent = persona.narrative.dayInTheLife;
 
   const demoList = renderKeyValueList(
