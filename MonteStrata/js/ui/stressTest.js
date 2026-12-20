@@ -145,7 +145,7 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
 
       const successBadge = document.createElement('span');
       successBadge.className = 'funnel__stat funnel__stat--pass';
-      successBadge.textContent = `${step.successPct}% success (${step.advancedCount.toLocaleString()})`;
+      successBadge.textContent = `${step.successPct}% pass (${step.advancedCount.toLocaleString()})`;
 
       const chevron = document.createElement('span');
       chevron.className = 'funnel__chevron';

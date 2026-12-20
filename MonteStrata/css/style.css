@@ -111,8 +111,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: var(--space-4);
     flex-wrap: wrap;
+    padding-bottom: var(--space-4);
     border-bottom: 1px solid rgb(var(--border-subtle));
   }
 
