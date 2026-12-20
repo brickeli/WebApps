@@ -100,7 +100,9 @@ export function renderAnalytics(report) {
   const root = document.getElementById('analytics-results');
   if (!root || !report?.analytics) return;
   const a = report.analytics;
-  const topSeg = [...(a.segments.find((d) => d.key === 'sensoryMotor')?.rows || [])].sort((x, y) => x.completion - y.completion)[0];
+  const topSeg = a.segments.filter((d) => ['vision', 'hearing', 'motor'].includes(d.key))
+    .flatMap((d) => d.rows.filter((r) => !r.label.startsWith('None')).map((r) => ({ ...r, dim: d.label })))
+    .sort((x, y) => x.completion - y.completion)[0];
   const finishedAfter = a.completion - a.cleanPass;
   root.innerHTML = `
     <h3>Process Metrics${report.modeLabel ? ` <small class="analytics__mode">${esc(report.modeLabel)}</small>` : ''}</h3>
@@ -111,7 +113,7 @@ export function renderAnalytics(report) {
       <div class="metric"><span class="eyebrow">Time on task (median)</span><strong class="metric__value">${fmtT(a.time.p50)}</strong><small>p90 ${fmtT(a.time.p90)} · completed runs</small></div>
       <div class="metric"><span class="eyebrow">Errors per run</span><strong class="metric__value">${a.meanErrors.toFixed(2)}</strong><small>seed ${a.seed} · up to ${a.maxAttempts} tries/step</small></div>
     </div>
-    <p class="note note--panel">Pass = finished with no errors · High friction = finished after one or more failed attempts · Failed = abandoned or ran out of attempts.${topSeg ? ` Weakest sensory/motor group: <strong>${esc(topSeg.label)}</strong> (${P0(topSeg.completion)} complete).` : ''}</p>
+    <p class="note note--panel">Pass = finished with no errors · High friction = finished after one or more failed attempts · Failed = abandoned or ran out of attempts.${topSeg ? ` Weakest accessibility group: <strong>${esc(topSeg.label)}</strong> (${esc(topSeg.dim)}, ${P0(topSeg.completion)} complete).` : ''}</p>
 
     <h3>Passed on First Try, by Step</h3>
     ${firstTryList(a)}

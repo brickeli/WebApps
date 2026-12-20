@@ -88,10 +88,10 @@ export function applyPersonaOverrides(persona, overrides = {}) {
           : 'Browser zoom';
       }
     } else if (overrides.textSize === 'small') {
-      const currentSensory = next.accessibility.sensoryMotor || '';
-      if (!currentSensory.includes('Presbyopia')) {
-        next.accessibility.sensoryMotor = currentSensory
-          ? `${currentSensory}, Presbyopia`
+      const currentVision = next.accessibility.vision || '';
+      if (!currentVision.includes('Presbyopia') && !currentVision.includes('Low vision')) {
+        next.accessibility.vision = currentVision
+          ? `${currentVision}, Presbyopia`
           : 'Presbyopia';
       }
     } else if (overrides.textSize === 'regular') {
@@ -170,7 +170,8 @@ export function evaluatePersonaAgainstScenario(persona, scenario, overrides = {}
   const reasons = [];
   let frictionPoints = 0;
 
-  const sensory = persona.accessibility?.sensoryMotor || '';
+  const visionLabel = persona.accessibility?.vision || '';
+  const motorLabel = persona.accessibility?.motor || '';
   const assistive = persona.accessibility?.assistiveTech || '';
   const cognitive = persona.accessibility?.cognitiveLoad || '';
   const connectivity = persona.ecosystem?.connectivity || '';
@@ -186,16 +187,16 @@ export function evaluatePersonaAgainstScenario(persona, scenario, overrides = {}
   const hardware = persona.ecosystem?.hardwareOS || '';
 
   const hasVisionConstraint =
-    sensory.includes('Low vision') ||
-    sensory.includes('Presbyopia') ||
+    visionLabel.includes('Low vision') ||
+    visionLabel.includes('Presbyopia') ||
     assistive.includes('zoom') ||
     assistive.includes('Screen reader');
 
   const hasMotorConstraint =
-    sensory.includes('tremor') ||
-    sensory.includes('RSI') ||
-    sensory.includes('mobility') ||
-    sensory.includes('one-handed') ||
+    motorLabel.includes('tremor') ||
+    motorLabel.includes('RSI') ||
+    motorLabel.includes('mobility') ||
+    motorLabel.includes('one-handed') ||
     assistive.includes('Keyboard');
 
   const hasSpottyNetwork =
@@ -419,7 +420,9 @@ export function runMonteCarloCohort({
   const demographics = {
     educationLevel: new Map(),
     primaryLanguage: new Map(),
-    sensoryMotor: new Map(),
+    vision: new Map(),
+    hearing: new Map(),
+    motor: new Map(),
     cognitiveLoad: new Map(),
     assistiveTech: new Map()
   };
@@ -452,7 +455,9 @@ export function runMonteCarloCohort({
 
     recordDemographicOutcome(demographics.educationLevel, persona.demographics?.educationLevel, result.status);
     recordDemographicOutcome(demographics.primaryLanguage, persona.demographics?.primaryLanguage, result.status);
-    recordDemographicOutcome(demographics.sensoryMotor, persona.accessibility?.sensoryMotor, result.status);
+    recordDemographicOutcome(demographics.vision, persona.accessibility?.vision, result.status);
+    recordDemographicOutcome(demographics.hearing, persona.accessibility?.hearing, result.status);
+    recordDemographicOutcome(demographics.motor, persona.accessibility?.motor, result.status);
     recordDemographicOutcome(demographics.cognitiveLoad, persona.accessibility?.cognitiveLoad, result.status);
     recordDemographicOutcome(demographics.assistiveTech, persona.accessibility?.assistiveTech, result.status);
 
@@ -580,7 +585,9 @@ export function runMonteCarloCohort({
     demographics: {
       educationLevel: toSortedBreakdown(demographics.educationLevel, iterations),
       primaryLanguage: toSortedBreakdown(demographics.primaryLanguage, iterations),
-      sensoryMotor: toSortedBreakdown(demographics.sensoryMotor, iterations),
+      vision: toSortedBreakdown(demographics.vision, iterations),
+      hearing: toSortedBreakdown(demographics.hearing, iterations),
+      motor: toSortedBreakdown(demographics.motor, iterations),
       cognitiveLoad: toSortedBreakdown(demographics.cognitiveLoad, iterations),
       assistiveTech: toSortedBreakdown(demographics.assistiveTech, iterations)
     },

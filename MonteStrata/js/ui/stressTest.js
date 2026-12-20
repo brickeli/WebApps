@@ -2,7 +2,9 @@
 const DEMO_DIMENSIONS = [
   { key: 'educationLevel', label: 'Education Level' },
   { key: 'primaryLanguage', label: 'Language / Locale' },
-  { key: 'sensoryMotor', label: 'Sensory / Motor' },
+  { key: 'vision', label: 'Vision' },
+  { key: 'hearing', label: 'Hearing' },
+  { key: 'motor', label: 'Motor' },
   { key: 'cognitiveLoad', label: 'Cognitive Load' },
   { key: 'assistiveTech', label: 'Assistive Tech' }
 ];

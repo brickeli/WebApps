@@ -32,21 +32,22 @@ export function deriveProfile(persona, rng = Math.random) {
   const C = persona.context || {};
   const D = persona.demographics || {};
 
-  const sensory = A.sensoryMotor || '';
+  const visionLabel = A.vision || '';
+  const motorLabel = A.motor || '';
   const assistive = A.assistiveTech || '';
   const cognitive = A.cognitiveLoad || '';
   const connectivity = E.connectivity || '';
   const jitter = (sd) => randn(rng) * sd;
 
   // --- accessibility flags (same definitions as the original rule engine) ---
-  const vision = has(sensory, 'low vision', 'presbyopia') || has(assistive, 'zoom', 'screen reader');
-  const motor = has(sensory, 'tremor', 'rsi', 'one-handed', 'mobility') || has(assistive, 'keyboard');
+  const vision = has(visionLabel, 'low vision', 'presbyopia') || has(assistive, 'zoom', 'screen reader');
+  const motor = has(motorLabel, 'tremor', 'rsi', 'one-handed', 'mobility') || has(assistive, 'keyboard');
   const cognitiveFlag = has(cognitive, 'adhd', 'distraction', 'dyslexia');
   const severity = clamp(
     Math.max(
-      has(sensory, 'low vision') ? 0.8 : has(sensory, 'presbyopia') ? 0.5 : 0,
+      has(visionLabel, 'low vision') ? 0.8 : has(visionLabel, 'presbyopia') ? 0.5 : 0,
       has(assistive, 'screen reader') ? 0.9 : has(assistive, 'zoom', 'magnifier') ? 0.6 : 0,
-      has(sensory, 'tremor', 'rsi', 'mobility') ? 0.6 : has(sensory, 'one-handed') ? 0.4 : 0,
+      has(motorLabel, 'tremor', 'rsi', 'mobility') ? 0.6 : has(motorLabel, 'one-handed') ? 0.4 : 0,
       has(assistive, 'keyboard') ? 0.5 : 0,
       cognitiveFlag ? 0.55 : 0
     )

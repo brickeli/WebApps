@@ -86,12 +86,10 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
   );
 
   // 3. Accessibility & Cognitive Load
-  const sensoryMotor = resolveAttribute(
-    'accessibility.sensoryMotor',
-    getConditionalWeights('sensoryMotor', { ageGroup, gender, raceEthnicity }),
-    locks,
-    outlierFactor
-  );
+  // Vision, hearing and motor are sampled independently (each from age / sex / race), so any combination can occur.
+  const vision = resolveAttribute('accessibility.vision', getConditionalWeights('vision', { ageGroup, gender, raceEthnicity }), locks, outlierFactor);
+  const hearing = resolveAttribute('accessibility.hearing', getConditionalWeights('hearing', { ageGroup, gender, raceEthnicity }), locks, outlierFactor);
+  const motor = resolveAttribute('accessibility.motor', getConditionalWeights('motor', { ageGroup, gender, raceEthnicity }), locks, outlierFactor);
   const cognitiveLoad = resolveAttribute(
     'accessibility.cognitiveLoad',
     getConditionalWeights('cognitiveLoad', { ageGroup, gender, raceEthnicity, bandwidth, household }),
@@ -100,7 +98,7 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
   );
   const assistiveTech = resolveAttribute(
     'accessibility.assistiveTech',
-    getConditionalWeights('assistiveTech', { ageGroup, sensoryMotor, techSavviness }),
+    getConditionalWeights('assistiveTech', { ageGroup, vision, motor, techSavviness }),
     locks,
     outlierFactor
   );
@@ -108,7 +106,7 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
   // 4. Behavioral & Conditional Situational Drivers
   const primaryPainPoint = resolveAttribute(
     'behavioral.painPoint',
-    getConditionalWeights('painPoints', { sensoryMotor, connectivity }),
+    getConditionalWeights('painPoints', { vision, motor, connectivity }),
     locks,
     outlierFactor
   );
@@ -124,7 +122,7 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
     getConditionalWeights('readingLevel', {
       educationLevel,
       cognitiveLoad,
-      sensoryMotor,
+      vision,
       primaryLanguage
     }),
     locks,
@@ -201,7 +199,9 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
       priorities: [primaryPriority]
     },
     accessibility: {
-      sensoryMotor,
+      vision,
+      hearing,
+      motor,
       cognitiveLoad,
       assistiveTech
     },

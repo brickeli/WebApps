@@ -6,6 +6,7 @@ import { initTheme } from './ui/theme.js';
 import { initSettings } from './ui/settings.js';
 import { loadSavedPersonas, persistSavedPersonas, renderPersonaTabs } from './ui/tabs.js';
 import { loadLocks, persistLocks } from './data/lockStore.js';
+import { migratePersona } from './data/personaSchema.js';
 import { downloadCsv, personaToCsv, personasToCsv, personaFilename, personasFilename } from './data/exporters.js';
 
 const state = {
@@ -117,7 +118,7 @@ function consumeInspectedPersonaFromSimulation() {
 
   if (!raw) return null;
   try {
-    return JSON.parse(raw);
+    return migratePersona(JSON.parse(raw));
   } catch (_) {
     return null;
   }

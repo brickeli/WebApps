@@ -1,11 +1,13 @@
 // js/ui/tabs.js
+import { migratePersona } from '../data/personaSchema.js';
+
 const SAVED_KEY = 'ux_saved_personas_v1';
 
 export function loadSavedPersonas() {
   try {
     const raw = localStorage.getItem(SAVED_KEY);
     const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed.map(migratePersona) : [];
   } catch {
     return [];
   }

@@ -195,7 +195,9 @@ export function renderPersonaDossier(persona, { locks = {}, onToggleLock } = {})
   a11yEl.replaceChildren(
     renderKeyValueList(
       [
-        ['Sensory & Motor', persona.accessibility.sensoryMotor, 'accessibility.sensoryMotor'],
+        ['Vision', persona.accessibility.vision, 'accessibility.vision'],
+        ['Hearing', persona.accessibility.hearing, 'accessibility.hearing'],
+        ['Motor', persona.accessibility.motor, 'accessibility.motor'],
         ['Cognitive Load', persona.accessibility.cognitiveLoad, 'accessibility.cognitiveLoad'],
         ['Assistive Tech', persona.accessibility.assistiveTech, 'accessibility.assistiveTech'],
       ],

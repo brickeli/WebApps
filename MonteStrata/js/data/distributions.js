@@ -103,7 +103,7 @@ export const DISTRIBUTIONS = {
   },
 
   accessibility: {
-    // sensoryMotor and cognitiveLoad are sampled from DISABILITY_2022 (see sensoryMotorWeights / cognitiveLoadWeights)
+    // vision, hearing, motor and cognitiveLoad are sampled from DISABILITY_2022 (see visionWeights / hearingWeights / motorWeights / cognitiveLoadWeights)
     assistiveTechBaseline: {
       'None (standard input)': 76,
       'Browser zoom (125%–150%)': 14,
@@ -270,23 +270,40 @@ export function disabilityRates({ ageGroup, gender, raceEthnicity } = {}) {
   return rates;
 }
 
-function sensoryMotorWeights(ctx) {
+// Vision, hearing and motor are three independent traits: each is sampled on its own from age / sex / race,
+// so one persona can have any combination (e.g. presbyopia AND a tremor, or neither).
+const NONE = 'None (baseline)';
+const noneShare = (w) => round1(Math.max(5, 100 - Object.values(w).reduce((sum, x) => sum + x, 0)));
+
+function visionWeights(ctx) {
   const r = disabilityRates(ctx);
   const w = {};
-  // From the CDC file
-  w[ctx.ageGroup === '65+' ? 'Low vision / contrast sensitivity' : 'Low vision'] = r.vision;
-  w['Hearing / auditory fatigue'] = r.hearing;
-  w['Limited mobility / reduced dexterity'] = r.mobility;
-  // Not in the CDC file: functional and situational labels carried over from the earlier model
-  if (ctx.ageGroup === '65+') w['Presbyopia & mild tremor'] = 20;
-  else if (ctx.ageGroup === '50-64') {
-    w['Presbyopia (needs larger type)'] = 28;
-    w['RSI / wrist strain'] = 14;
-  } else w['Temporary strain / one-handed use'] = 14;
-  // Red-green colour-vision deficiency: about 8% of men and 0.5% of women (general epidemiology, not the CDC file)
+  w['Low vision / contrast sensitivity'] = r.vision; // CDC 2022: blind or serious difficulty seeing
+  // Not in the CDC file: presbyopia onset (near-focus loss) by age, estimated; red-green colour-vision deficiency
+  // is about 8% of men and 0.5% of women (general epidemiology).
+  w['Presbyopia (needs larger type)'] = { '18-29': 1, '30-49': 7, '50-64': 30, '65+': 32 }[ctx.ageGroup] ?? 7;
   w['Deuteranopia (red-green CVD)'] = ctx.gender === 'Man' ? 8 : ctx.gender === 'Woman' ? 0.5 : 4.3;
-  const used = Object.values(w).reduce((sum, x) => sum + x, 0);
-  w['None (baseline)'] = round1(Math.max(5, 100 - used));
+  w[NONE] = noneShare(w);
+  return w;
+}
+
+function hearingWeights(ctx) {
+  const r = disabilityRates(ctx);
+  const w = { 'Hearing / auditory fatigue': r.hearing }; // CDC 2022: deaf or serious difficulty hearing
+  w[NONE] = noneShare(w);
+  return w;
+}
+
+function motorWeights(ctx) {
+  const r = disabilityRates(ctx);
+  const byAge = (v) => v[ctx.ageGroup] ?? v['30-49'];
+  const w = {};
+  w['Limited mobility / reduced dexterity'] = r.mobility; // CDC 2022: serious difficulty walking or climbing stairs
+  // Not in the CDC file: functional and situational motor labels, estimated by age.
+  w['Mild tremor'] = byAge({ '18-29': 0.5, '30-49': 1.5, '50-64': 4, '65+': 12 });
+  w['RSI / wrist strain'] = byAge({ '18-29': 4, '30-49': 8, '50-64': 12, '65+': 6 });
+  w['Temporary strain / one-handed use'] = byAge({ '18-29': 14, '30-49': 14, '50-64': 6, '65+': 4 });
+  w[NONE] = noneShare(w);
   return w;
 }
 
@@ -698,31 +715,27 @@ export function getConditionalWeights(node, context = {}) {
     }
 
     // --- Accessibility ---
-    case 'sensoryMotor':
-      return sensoryMotorWeights(context);
+    case 'vision':
+      return visionWeights(context);
+
+    case 'hearing':
+      return hearingWeights(context);
+
+    case 'motor':
+      return motorWeights(context);
 
     case 'cognitiveLoad':
       return cognitiveLoadWeights(context);
 
     case 'assistiveTech': {
-      if (context.sensoryMotor?.includes('Low vision')) {
-        return {
-          'Screen magnifier (200% zoom) + high contrast': 45,
-          'Screen reader (NVDA / VoiceOver)': 35,
-          'Large system font + bold text': 20
-        };
-      }
-      if (
-        context.sensoryMotor?.includes('tremor') ||
-        context.sensoryMotor?.includes('RSI') ||
-        context.sensoryMotor?.includes('mobility')
-      ) {
-        return {
-          'Keyboard navigation + large targets': 45,
-          'Voice dictation / sticky keys': 30,
-          'Standard pointer + OS scale': 25
-        };
-      }
+      // Vision and motor needs are independent, so a persona with both gets a blend of both tool sets.
+      const lowVision = context.vision?.includes('Low vision');
+      const motor = /tremor|RSI|mobility/.test(context.motor || '');
+      const visionTools = { 'Screen magnifier (200% zoom) + high contrast': 45, 'Screen reader (NVDA / VoiceOver)': 35, 'Large system font + bold text': 20 };
+      const motorTools = { 'Keyboard navigation + large targets': 45, 'Voice dictation / sticky keys': 30, 'Standard pointer + OS scale': 25 };
+      if (lowVision && motor) return Object.fromEntries([...Object.entries(visionTools), ...Object.entries(motorTools)].map(([k, v]) => [k, v / 2]));
+      if (lowVision) return visionTools;
+      if (motor) return motorTools;
       return DISTRIBUTIONS.accessibility.assistiveTechBaseline;
     }
 
@@ -751,11 +764,18 @@ export function getConditionalWeights(node, context = {}) {
     }
 
     case 'painPoints': {
-      if (context.sensoryMotor?.includes('Low vision') || context.sensoryMotor?.includes('Presbyopia')) {
+      if (context.vision?.includes('Low vision') || context.vision?.includes('Presbyopia')) {
         return {
           'Low-contrast text & cramped tap targets': 48,
           'Layouts that break at 175%–200% zoom': 32,
           'Unclear navigation & hidden controls': 20
+        };
+      }
+      if (/tremor|RSI|mobility/.test(context.motor || '')) {
+        return {
+          'Small tap targets & precise drag gestures': 46,
+          'Session timeouts & forced re-logins': 30,
+          'Unclear navigation & hidden controls': 24
         };
       }
       if (context.connectivity?.includes('Fluctuating') || context.connectivity?.includes('Dead Zones')) {
@@ -776,7 +796,7 @@ export function getConditionalWeights(node, context = {}) {
     case 'readingLevel': {
       const edu = context.educationLevel || '';
       const cog = context.cognitiveLoad || '';
-      const sensory = context.sensoryMotor || '';
+      const vision = context.vision || '';
       const lang = context.primaryLanguage || '';
 
       const hasDyslexiaOrAdhd =
@@ -784,8 +804,8 @@ export function getConditionalWeights(node, context = {}) {
         cog.includes('ADHD') ||
         cog.includes('short attention span');
       const hasVisionLoad =
-        sensory.includes('Low vision') ||
-        sensory.includes('Presbyopia');
+        vision.includes('Low vision') ||
+        vision.includes('Presbyopia');
       const isNonEnglishPrimary = !lang.startsWith('English');
       const hasAdvancedDegree = edu.includes("Master's / Doctorate");
       const hasBachelors = edu.includes("Bachelor's");

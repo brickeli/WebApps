@@ -13,7 +13,9 @@ import { mulberry32, hash } from './rng.js';
 const PERSONA_DIMENSION = { key: 'persona', label: 'Saved Persona', get: (p) => (p.demographics?.fullName ? `${p.demographics.fullName} (${p.demographics.age})` : undefined) };
 
 export const SEGMENT_DIMENSIONS = [
-  { key: 'sensoryMotor', label: 'Sensory / Motor', get: (p) => p.accessibility?.sensoryMotor },
+  { key: 'vision', label: 'Vision', get: (p) => p.accessibility?.vision },
+  { key: 'hearing', label: 'Hearing', get: (p) => p.accessibility?.hearing },
+  { key: 'motor', label: 'Motor', get: (p) => p.accessibility?.motor },
   { key: 'cognitiveLoad', label: 'Cognitive Load', get: (p) => p.accessibility?.cognitiveLoad },
   { key: 'assistiveTech', label: 'Assistive Tech', get: (p) => p.accessibility?.assistiveTech },
   { key: 'techSavviness', label: 'Tech Savviness', get: (p) => p.ecosystem?.techSavviness },
@@ -159,7 +161,7 @@ export function runMonteCarloCohort({ iterations = 1000, outlierFactor = 1.0, lo
   const breakdown = (map) => [...map.entries()].sort((a, b) => b[1].count - a[1].count).map(([label, s]) => ({
     label, count: s.count, pct: ((s.count / n) * 100).toFixed(1), passed: s.passed, friction: s.friction, failed: s.failed, ...toOutcomePcts(s)
   }));
-  const demographics = Object.fromEntries(['educationLevel', 'primaryLanguage', 'sensoryMotor', 'cognitiveLoad', 'assistiveTech'].map((k) => [k, breakdown(demo[k])]));
+  const demographics = Object.fromEntries(['educationLevel', 'primaryLanguage', 'vision', 'hearing', 'motor', 'cognitiveLoad', 'assistiveTech'].map((k) => [k, breakdown(demo[k])]));
 
   // ---- new analytics ----
   times.sort((a, b) => a - b);
