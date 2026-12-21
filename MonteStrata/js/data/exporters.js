@@ -1,3 +1,4 @@
+import { scenarioModeLabel, stepMode, RESPONSIVE_MODES } from '../engine/responsive.js';
 // js/data/exporters.js
 // CSV export for personas and simulation runs. Pure functions build the text; downloadCsv() hands it to the browser.
 // Every cell goes through csvCell(), which quotes per RFC 4180 and defuses spreadsheet formula injection.
@@ -90,6 +91,7 @@ export function runToCsvs(report, cfg = {}) {
   add('Setup', 'Retry attempts per step', a.maxAttempts);
   add('Setup', 'Connectivity', ov.connectivity && ov.connectivity !== 'inherit' ? ov.connectivity : 'Persona default');
   add('Setup', 'Time pressure', ov.timePressure && ov.timePressure !== 'inherit' ? ov.timePressure : 'Persona default');
+  add('Setup', 'Responsive design', scenarioModeLabel(report.scenario.steps, ov, false), report.scenario.steps.map((st) => `${st.label}: ${RESPONSIVE_MODES[stepMode(st, ov)]}`).join(' > '));
   add('Setup', 'Random seed', a.seed, 'Re-running with this seed and the same cohort reproduces the numbers');
   add('Setup', 'Exported on', new Date().toISOString());
 

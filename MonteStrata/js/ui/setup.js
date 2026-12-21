@@ -2,7 +2,7 @@
 // Setup screen: pick a preset or a saved custom scenario (or start from scratch), tweak every step
 // parameter in the builder, and read the cohort/test-condition controls.
 import { SCENARIO_PRESETS } from '../data/scenarios.js';
-import { INPUT_MODALITIES, COMPLEXITY_LEVELS, blankScenario, blankStep, cloneScenario, sanitizeScenario, loadCustomScenarios, saveCustomScenarios } from '../data/customScenarios.js';
+import { INPUT_MODALITIES, RESPONSIVE_OPTIONS, COMPLEXITY_LEVELS, blankScenario, blankStep, cloneScenario, sanitizeScenario, loadCustomScenarios, saveCustomScenarios } from '../data/customScenarios.js';
 import { h } from './dom.js';
 
 const state = {
@@ -72,6 +72,8 @@ function stepEditor(step, i, total) {
         h('input', { type: 'text', value: String(step.label || '').replace(/^\s*\d+\.\s*/, ''), maxLength: 60, oninput: (e) => set('label', e.target.value) })),
       h('label', { class: 'field field--compact' }, h('span', {}, 'Input type'),
         h('select', { onchange: (e) => set('inputModality', e.target.value) }, INPUT_MODALITIES.map(([v, l]) => h('option', { value: v, selected: v === step.inputModality }, l)))),
+      h('label', { class: 'field field--compact' }, h('span', {}, 'Responsive design'),
+        h('select', { onchange: (e) => set('responsive', e.target.value) }, RESPONSIVE_OPTIONS.map(([v, l]) => h('option', { value: v, selected: v === (step.responsive || 'responsive') }, l)))),
       h('label', { class: 'field field--compact' }, h('span', {}, 'Complexity'),
         h('select', { onchange: (e) => set('complexityScore', Number(e.target.value)) }, COMPLEXITY_LEVELS.map(([v, l]) => h('option', { value: v, selected: v === step.complexityScore }, l)))),
       numberField('Time (seconds)', step.estimatedSeconds, 1, 900, 1, (v) => set('estimatedSeconds', v), 'Typical time to complete'),

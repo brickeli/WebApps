@@ -1,3 +1,5 @@
+import { primaryDevicePhrase } from './devices.js';
+
 const FIRST_NAMES = [
   'Nadia', 'Devon', 'Marisol', 'Kenji', 'Callum', 'Tessa',
   'Tariq', 'Claire', 'Mateo', 'Sonia', 'Owen', 'Priya',
@@ -71,7 +73,7 @@ export function buildNarrative(persona, rng = Math.random) {
 
   const envPhrase = ENVIRONMENT_PHRASES[context.environment] || `a ${context.environment.toLowerCase()}`;
   const priorityPhrase = preserveAcronymsLowercase(demographics.priorities[0]);
-  const hardwarePhrase = preserveAcronymsLowercase(ecosystem.hardwareOS);
+  const hardwarePhrase = primaryDevicePhrase(persona);
   const bandwidthPhrase = preserveAcronymsLowercase(context.bandwidth);
   const jtbdPhrase = preserveAcronymsLowercase(behavioral.jtbd);
   const cognitivePhrase = preserveAcronymsLowercase(accessibility.cognitiveLoad);

@@ -1,3 +1,4 @@
+import { scenarioModeLabel } from './engine/responsive.js';
 // js/simulationMain.js
 // Two-screen flow: Setup (pick / build a scenario, choose the cohort) -> Results (stress test, process
 // metrics, fix lab) with "Edit setup" and "Re-run".
@@ -53,7 +54,7 @@ function execute(cfg) {
   lastRun = { cfg, report };
 
   $('results-context').textContent =
-    `${report.scenarioName} · ${report.iterations.toLocaleString()} simulated users · ${modeCfg.label || 'Standard simulation'} · ${maxAttempts} ${maxAttempts === 1 ? 'try' : 'tries'} per step`;
+    `${report.scenarioName} · ${report.iterations.toLocaleString()} simulated users · ${modeCfg.label || 'Standard simulation'} · ${maxAttempts} ${maxAttempts === 1 ? 'try' : 'tries'} per step · ${scenarioModeLabel(report.scenario.steps, report.overrides)}`;
   renderStressTestResults(report, { onInspectFailure: handleInspectFailure });
   renderAnalytics(report);
   renderFixLab(report);

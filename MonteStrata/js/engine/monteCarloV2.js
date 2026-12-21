@@ -4,6 +4,8 @@
 // demographics, topBottlenecks, sampleFailures) and adds `analytics` for the new panels.
 
 import { generatePersona } from './generator.js';
+import { deviceSetup, widthBand } from '../data/devices.js';
+import { stepMode, RESPONSIVE_MODES } from './responsive.js';
 import { normalizeSteps, applyDesignOverrides, applyPersonaOverrides, formatStepTag } from './monteCarlo.js';
 import { buildNarrative } from '../data/narratives.js';
 import { deriveProfile, TRAIT_LABELS } from './traits.js';
@@ -20,6 +22,8 @@ export const SEGMENT_DIMENSIONS = [
   { key: 'assistiveTech', label: 'Assistive Tech', get: (p) => p.accessibility?.assistiveTech },
   { key: 'techSavviness', label: 'Tech Savviness', get: (p) => p.ecosystem?.techSavviness },
   { key: 'connectivity', label: 'Connectivity', get: (p) => p.ecosystem?.connectivity },
+  { key: 'primaryDevice', label: 'Primary Device', get: (p) => { const d = deviceSetup(p).primaryDevice; return { phone: 'Smartphone', tablet: 'Tablet', laptop: 'Laptop', desktop: 'Desktop' }[d.kind]; } },
+  { key: 'screenWidth', label: 'Screen Width (primary)', get: (p) => widthBand(deviceSetup(p).primaryDevice.width) },
   { key: 'primaryLanguage', label: 'Language / Locale', get: (p) => p.demographics?.primaryLanguage },
   { key: 'educationLevel', label: 'Education Level', get: (p) => p.demographics?.educationLevel },
   { key: 'ageGroup', label: 'Age Group', get: (p) => p.demographics?.ageGroup },
@@ -153,7 +157,7 @@ export function runMonteCarloCohort({ iterations = 1000, outlierFactor = 1.0, lo
       successPct: entered > 0 ? ((advanced / entered) * 100).toFixed(1) : '100.0',
       minContrastRatio: step.minContrastRatio, minTapTargetPx: step.minTapTargetPx,
       requiresMemoryRecall: Boolean(step.requiresMemoryRecall), penalizesInterruptions: Boolean(step.penalizesInterruptions),
-      isHighStakes: Boolean(step.isHighStakes), hasHardTimeout: Boolean(step.hasHardTimeout), inputModality: step.inputModality || 'standard',
+      isHighStakes: Boolean(step.isHighStakes), hasHardTimeout: Boolean(step.hasHardTimeout), inputModality: step.inputModality || 'standard', responsive: stepMode(step, overrides),
       stepReasons: [...pm.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([reason, c]) => ({ reason, count: c, pctOfCohort: ((c / n) * 100).toFixed(1) }))
     };
   });
@@ -231,10 +235,11 @@ export function runFixImpact(report, { maxN = 3000 } = {}) {
   if (st.some((s) => (s.minTapTargetPx ?? 44) < 44)) out.global.push(measure('Enlarge tap targets to ≥ 44px', 'All steps meet the WCAG / Apple HIG target size', applyDesignOverrides(scenario, merged({ minTapTarget: '44' })), merged({ minTapTarget: '44' })));
   if (!overrides.offlineResilience && (eff.requiresStableConnection || st.some((s) => s.penalizesInterruptions))) out.global.push(measure('Autosave & offline resilience', 'Drafts persist; brief signal drops and interruptions stop costing progress', applyDesignOverrides(scenario, merged({ offlineResilience: true })), merged({ offlineResilience: true })));
   if ((overrides.timeLimit || 'inherit') !== 'none' && st.some((s) => s.hasHardTimeout)) out.global.push(measure('Remove hard time limits', 'Sessions no longer expire mid-step; slower users can finish at their own pace', applyDesignOverrides(scenario, merged({ timeLimit: 'none' })), merged({ timeLimit: 'none' })));
+  if (st.some((x) => stepMode(x, overrides) !== 'responsive')) out.global.push(measure('Make every step fully responsive', 'Steps built for one screen size support desktop and mobile instead', applyDesignOverrides(scenario, merged({ responsive: 'responsive' })), merged({ responsive: 'responsive' })));
   if (overrides.readingLevel !== 'plain') out.global.push(measure('Plain-language copy', 'Reduces effective complexity by two points on every step', applyDesignOverrides(scenario, merged({ readingLevel: 'plain' })), merged({ readingLevel: 'plain' })));
 
   st.forEach((step, k) => {
-    const fixed = { ...step, minContrastRatio: Math.max(step.minContrastRatio ?? 4.5, 4.5), minTapTargetPx: Math.max(step.minTapTargetPx ?? 44, 44), complexityScore: Math.max(1, step.complexityScore - 1), requiresMemoryRecall: false, penalizesInterruptions: false, hasHardTimeout: false };
+    const fixed = { ...step, minContrastRatio: Math.max(step.minContrastRatio ?? 4.5, 4.5), minTapTargetPx: Math.max(step.minTapTargetPx ?? 44, 44), complexityScore: Math.max(1, step.complexityScore - 1), requiresMemoryRecall: false, penalizesInterruptions: false, hasHardTimeout: false, responsive: 'responsive' };
     out.steps.push(measure(step.label, 'Contrast ≥ 4.5:1, tap ≥ 44px, one less complexity point, no recall load, no timeout, interruption-safe', { ...eff, steps: st.map((x, j) => (j === k ? fixed : x)) }, overrides));
   });
   out.global.sort((a, c) => c.lift - a.lift); out.steps.sort((a, c) => c.lift - a.lift);
@@ -247,7 +252,7 @@ export function runFixImpact(report, { maxN = 3000 } = {}) {
 // identical random draws. Differences are therefore caused by the changes, not sampling noise.
 // ---------------------------------------------------------------------------------------------
 
-const DESIGN_KEYS = ['minContrast', 'minTapTarget', 'textSize', 'readingLevel', 'offlineResilience', 'timeLimit'];
+const DESIGN_KEYS = ['minContrast', 'minTapTarget', 'textSize', 'readingLevel', 'offlineResilience', 'timeLimit', 'responsive'];
 
 /** Applies one step's hand edits on top of the (already globally-overridden) step. */
 function applyStepEdit(step, edit) {

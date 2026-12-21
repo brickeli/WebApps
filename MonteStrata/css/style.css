@@ -601,6 +601,12 @@
     font-weight: 600;
   }
 
+  .field__hint {
+    font-size: var(--text-sm);
+    font-weight: 400;
+    color: rgb(var(--text-secondary));
+  }
+
   .check {
     display: flex;
     align-items: center;

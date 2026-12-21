@@ -4,6 +4,7 @@
 import { runWhatIf, runFixImpact, SEGMENT_DIMENSIONS } from '../engine/monteCarloV2.js';
 import { fixTable } from './analytics.js';
 import { h } from './dom.js';
+import { stepMode, scenarioModeLabel } from '../engine/responsive.js';
 
 const P1 = (x) => `${(x * 100).toFixed(1)}%`;
 const P0 = (x) => `${Math.round(x * 100)}%`;
@@ -13,7 +14,7 @@ const range = (vals) => { const lo = Math.min(...vals), hi = Math.max(...vals); 
 
 const PRESETS = [
   { id: 'aa', label: 'WCAG AA basics', hint: 'Contrast 4.5:1, tap target 44px', design: { contrast: 4.5, tap: 44 } },
-  { id: 'best', label: 'Best-practice bundle', hint: 'AAA contrast, 48px targets, plain copy, autosave', design: { contrast: 7, tap: 48, readingLevel: 'plain', offline: true, timeLimit: 'none' } },
+  { id: 'best', label: 'Best-practice bundle', hint: 'AAA contrast, 48px targets, plain copy, autosave', design: { contrast: 7, tap: 48, readingLevel: 'plain', offline: true, timeLimit: 'none', responsive: 'responsive' } },
   { id: 'worse', label: 'Stress: low-quality design', hint: 'Test a regression: weak contrast, small targets, dense copy', design: { contrast: 3, tap: 32, readingLevel: 'dense' } }
 ];
 
@@ -41,6 +42,10 @@ export function renderFixLab(report) {
     ctl[key] = { sel };
     return h('div', { class: 'fix-lab__row' }, h('label', { class: 'fix-lab__label', for: `fx-${key}` }, h('strong', {}, label)), h('div', { class: 'fix-lab__control' }, sel));
   };
+  // Responsive design: the only fix is supporting both screen sizes, so it is disabled when the test already did
+  const allResponsive = steps.every((st) => stepMode(st, report.overrides) === 'responsive');
+  const baseResponsive = allResponsive ? 'responsive' : 'limited';
+  ctl.responsive = { sel: h('select', { id: 'fx-responsive', disabled: baseResponsive === 'responsive' }, [['inherit', 'As tested'], ['responsive', 'Fully responsive']].map(([v, l]) => h('option', { value: v }, l))) };
   const offline = h('input', { type: 'checkbox', id: 'fx-offline' });
   ctl.offline = { cb: offline };
 
@@ -54,6 +59,7 @@ export function renderFixLab(report) {
     ctl.tap.on.checked = d.tap != null; if (d.tap != null) ctl.tap.rng.value = d.tap; ctl.tap.sync();
     ctl.readingLevel.sel.value = d.readingLevel || 'inherit';
     ctl.textSize.sel.value = d.textSize || 'inherit';
+    ctl.responsive.sel.value = baseResponsive !== 'responsive' && d.responsive ? d.responsive : 'inherit';
     offline.checked = Boolean(d.offline);
     timeSel.value = hasTimeouts && d.timeLimit ? d.timeLimit : 'inherit';
     stepCtl.forEach((c) => { c.contrast.value = ''; c.tap.value = ''; c.complexity.value = ''; c.noRecall.checked = false; c.noInterrupt.checked = false; c.noTimeout.checked = false; });
@@ -64,6 +70,7 @@ export function renderFixLab(report) {
     sliderRow('tap', 'Minimum tap target (all steps)', 24, 72, 2, 44, 'px', range(steps.map((s) => s.minTapTargetPx)) + 'px'),
     selectRow('readingLevel', 'Content readability', [['inherit', 'As built'], ['plain', 'Plain / accessible copy'], ['standard', 'Standard copy'], ['dense', 'Dense / jargon-heavy copy']]),
     selectRow('textSize', 'Text size', [['inherit', 'As built'], ['small', 'Small / fine print'], ['regular', 'Regular'], ['large', 'Large / enlarged']]),
+    h('div', { class: 'fix-lab__row' }, h('label', { class: 'fix-lab__label', for: 'fx-responsive' }, h('strong', {}, 'Responsive design'), h('small', {}, baseResponsive === 'responsive' ? 'Every step is already fully responsive' : `Tested as ${scenarioModeLabel(steps, report.overrides)}`)), h('div', { class: 'fix-lab__control' }, ctl.responsive.sel)),
     h('div', { class: 'fix-lab__row' }, h('label', { class: 'fix-lab__label', for: 'fx-timeLimit' }, h('strong', {}, 'Time limit'), h('small', {}, hasTimeouts ? `Steps with a hard session timeout: ${steps.filter((st) => st.hasHardTimeout).length} of ${steps.length}` : 'No step in this flow has a hard time limit')), h('div', { class: 'fix-lab__control' }, timeSel)),
     h('div', { class: 'fix-lab__row' }, h('span', { class: 'fix-lab__label' }, h('strong', {}, 'Autosave & offline resilience')), h('div', { class: 'fix-lab__control fix-lab__control--check' }, offline, h('label', { for: 'fx-offline', class: 'fix-lab__hint' }, 'Drafts persist; a dropped connection or interruption stops costing progress'))));
 
@@ -93,6 +100,7 @@ export function renderFixLab(report) {
     if (ctl.readingLevel.sel.value !== 'inherit') d.readingLevel = ctl.readingLevel.sel.value;
     if (ctl.textSize.sel.value !== 'inherit') d.textSize = ctl.textSize.sel.value;
     if (hasTimeouts && timeSel.value !== 'inherit') d.timeLimit = timeSel.value;
+    if (baseResponsive !== 'responsive' && ctl.responsive.sel.value !== 'inherit') d.responsive = ctl.responsive.sel.value;
     if (offline.checked) d.offlineResilience = true;
     return d;
   };
@@ -141,6 +149,7 @@ function describeChanges(design, edits, steps) {
   if (design.readingLevel) out.push(`Copy: ${design.readingLevel}`);
   if (design.textSize) out.push(`Text size: ${design.textSize}`);
   if (design.timeLimit) out.push(design.timeLimit === 'none' ? 'Time limits removed' : `Time limits extended ${design.timeLimit === '2' ? '100%' : '50%'}`);
+  if (design.responsive) out.push('Fully responsive layout');
   if (design.offlineResilience) out.push('Autosave & offline resilience');
   edits.forEach((e, i) => {
     if (!e) return;

@@ -4,6 +4,7 @@
 // Every mapping is a plain lookup (see TABLES) so it is easy to audit and recalibrate.
 
 import { clamp, randn } from './rng.js';
+import { deviceSetup } from '../data/devices.js';
 
 const lc = (s) => String(s || '').toLowerCase();
 const has = (s, ...needles) => needles.some((n) => lc(s).includes(lc(n)));
@@ -77,7 +78,7 @@ export function deriveProfile(persona, rng = Math.random) {
       (has(B.adoptionTrigger, 'mandatory') ? 0.2 : has(B.adoptionTrigger, 'frictionless') ? -0.1 : has(B.adoptionTrigger, 'roi') ? 0.1 : 0.03) + jitter(0.06),
     0.05, 0.97
   );
-  const device = clamp(lookup(connectivity, TABLES.connectivity, 0.65) - (has(E.hardwareOS, 'budget') ? 0.12 : 0) + jitter(0.04), 0.05, 0.98);
+  const device = clamp(lookup(connectivity, TABLES.connectivity, 0.65) - (deviceSetup(persona).primaryDevice.budget ? 0.12 : 0) + jitter(0.04), 0.05, 0.98);
 
   // --- time budget for the whole flow (seconds) ---
   let budgetSec = lookup(C.bandwidth, TABLES.bandwidthSec, 900);
@@ -91,7 +92,7 @@ export function deriveProfile(persona, rng = Math.random) {
       nonEnglish: !String(D.primaryLanguage || 'English').startsWith('English'),
       cautiousTech: has(E.techSavviness, 'methodical'),
       keyboardOnly: has(assistive, 'keyboard'),
-      phone: has(E.hardwareOS, 'phone', 'mobile'),
+      phone: deviceSetup(persona).primaryDevice.kind === 'phone',
       tripleChecks: has(B.commitmentCaution, 'triple-checks'),
       rushes: has(B.commitmentCaution, 'rushes'),
       prefersPlainOrSkim: has(B.readingLevel, 'plain', 'skim-first')

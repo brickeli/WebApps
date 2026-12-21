@@ -1,5 +1,6 @@
 // js/engine/monteCarlo.js
 import { generatePersona } from './generator.js';
+import { deviceSetup } from '../data/devices.js';
 import { buildNarrative } from '../data/narratives.js';
 
 export function normalizeSteps(scenario) {
@@ -184,7 +185,7 @@ export function evaluatePersonaAgainstScenario(persona, scenario, overrides = {}
   const language = persona.demographics?.primaryLanguage || '';
   const readingLevel = persona.behavioral?.readingLevel || '';
   const caution = persona.behavioral?.commitmentCaution || '';
-  const hardware = persona.ecosystem?.hardwareOS || '';
+  const primaryIsPhone = deviceSetup(persona).primaryDevice.kind === 'phone';
 
   const hasVisionConstraint =
     visionLabel.includes('Low vision') ||
@@ -309,8 +310,7 @@ export function evaluatePersonaAgainstScenario(persona, scenario, overrides = {}
       (hasMotorConstraint ||
         posture.includes('One-handed') ||
         posture.includes('Standing or walking') ||
-        hardware.toLowerCase().includes('phone') ||
-        hardware.toLowerCase().includes('mobile'))
+        primaryIsPhone)
     ) {
       stepFriction += 1;
       addStepReason(step, stepTag, 'Precision pointer control is hard on touch/keyboard/moving input');

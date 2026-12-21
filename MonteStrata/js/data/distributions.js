@@ -92,15 +92,6 @@ export const DISTRIBUTIONS = {
     }
   },
 
-  ecosystem: {
-    preferredChannels: {
-      'Mobile Web Browser': 30,
-      'Native Mobile App': 28,
-      'Desktop Web App': 24,
-      'Email & Push Alerts': 10,
-      'SMS / Messaging': 8
-    }
-  },
 
   accessibility: {
     // vision, hearing, motor and cognitiveLoad are sampled from DISABILITY_2022 (see visionWeights / hearingWeights / motorWeights / cognitiveLoadWeights)
@@ -305,6 +296,61 @@ function motorWeights(ctx) {
   w['Temporary strain / one-handed use'] = byAge({ '18-29': 14, '30-49': 14, '50-64': 6, '65+': 4 });
   w[NONE] = noneShare(w);
   return w;
+}
+
+// ---- Tech ecosystem: devices (each label carries its screen width) and contact channels ------------------------------
+const lowIncomeCtx = (ctx) => ctx.salaryRange === 'Under $25,000' || ctx.salaryRange === '$25,000 – $44,999';
+const highIncomeCtx = (ctx) => ['$95,000+', '$95,000 – $139,999', '$140,000+'].includes(ctx.salaryRange);
+const scale = (w, key, f) => { if (key in w) w[key] *= f; };
+
+function computerWeights(ctx) {
+  const w = lowIncomeCtx(ctx)
+    ? { 'Dual-Monitor Desktop / 2560px': 0.5, 'Desktop / 1920px': 9, '15" Laptop / 1440px': 8, '13" Laptop / 1280px': 14, 'Budget Laptop / 1366px': 28, None: 40 }
+    : highIncomeCtx(ctx)
+      ? { 'Dual-Monitor Desktop / 2560px': 15, 'Desktop / 1920px': 22, '15" Laptop / 1440px': 29, '13" Laptop / 1280px': 22, 'Budget Laptop / 1366px': 3, None: 6 }
+      : { 'Dual-Monitor Desktop / 2560px': 6, 'Desktop / 1920px': 18, '15" Laptop / 1440px': 26, '13" Laptop / 1280px': 22, 'Budget Laptop / 1366px': 14, None: 14 };
+  if (ctx.techSavviness === 'Power User') { ['Dual-Monitor Desktop / 2560px', 'Desktop / 1920px'].forEach((k) => scale(w, k, 1.6)); scale(w, 'None', 0.25); }
+  if (ctx.techSavviness === 'Methodical / Cautious') scale(w, 'None', 1.2);
+  if (ctx.ageGroup === '18-29') { scale(w, 'None', 1.4); scale(w, 'Dual-Monitor Desktop / 2560px', 0.6); }
+  if (ctx.ageGroup === '65+') { scale(w, 'Desktop / 1920px', 1.3); scale(w, 'None', 1.3); scale(w, 'Dual-Monitor Desktop / 2560px', 0.3); }
+  return w;
+}
+
+function mobileWeights(ctx) {
+  const w = lowIncomeCtx(ctx)
+    ? { 'Flagship Smartphone / 430px': 3, 'Mid-range Smartphone / 390px': 30, 'Budget Smartphone / 360px': 36, 'Small Budget Smartphone / 320px': 15, 'Tablet / 820px': 7, 'Large Tablet / 1024px': 2, None: 4 }
+    : highIncomeCtx(ctx)
+      ? { 'Flagship Smartphone / 430px': 52, 'Mid-range Smartphone / 390px': 28, 'Budget Smartphone / 360px': 2, 'Small Budget Smartphone / 320px': 0.5, 'Tablet / 820px': 11, 'Large Tablet / 1024px': 5, None: 1.5 }
+      : { 'Flagship Smartphone / 430px': 22, 'Mid-range Smartphone / 390px': 42, 'Budget Smartphone / 360px': 12, 'Small Budget Smartphone / 320px': 3, 'Tablet / 820px': 12, 'Large Tablet / 1024px': 4, None: 5 };
+  if (ctx.ageGroup === '65+') { scale(w, 'Tablet / 820px', 1.8); scale(w, 'Large Tablet / 1024px', 2.4); scale(w, 'None', 3); }
+  if (ctx.ageGroup === '18-29') { scale(w, 'None', 0.2); scale(w, 'Tablet / 820px', 0.6); scale(w, 'Large Tablet / 1024px', 0.5); }
+  return w;
+}
+
+/** Which of the two the person mostly uses. Chosen after both devices are known (a missing one forces the other). */
+function primaryDeviceWeights(ctx) {
+  let computer = { '18-29': 28, '30-49': 48, '50-64': 58, '65+': 62 }[ctx.ageGroup] ?? 48;
+  if (lowIncomeCtx(ctx)) computer -= 15;
+  if (highIncomeCtx(ctx)) computer += 8;
+  if (ctx.techSavviness === 'Power User') computer += 18;
+  if (ctx.techSavviness === 'Methodical / Cautious') computer += 6;
+  if (['Developer', 'Engineer', 'Analyst', 'Accountant', 'Manager', 'Legal', 'Administrator'].some((k) => (ctx.occupation || '').includes(k))) computer += 12;
+  computer = Math.min(92, Math.max(8, computer));
+  return { Computer: computer, 'Mobile Device': 100 - computer };
+}
+
+/** One or two contact channels are drawn from these (see generator.js). */
+function channelWeights(ctx) {
+  const w = {
+    '18-29': { 'SMS / Text': 32, Email: 22, 'Push Notifications': 32, 'Postal Mail': 2 },
+    '30-49': { 'SMS / Text': 28, Email: 34, 'Push Notifications': 25, 'Postal Mail': 5 },
+    '50-64': { 'SMS / Text': 26, Email: 40, 'Push Notifications': 13, 'Postal Mail': 15 },
+    '65+': { 'SMS / Text': 27, Email: 33, 'Push Notifications': 7, 'Postal Mail': 28 }
+  }[ctx.ageGroup] || { 'SMS / Text': 28, Email: 34, 'Push Notifications': 25, 'Postal Mail': 8 };
+  const out = { ...w };
+  if (ctx.techSavviness === 'Power User') { scale(out, 'Push Notifications', 1.3); scale(out, 'Postal Mail', 0.4); }
+  if (ctx.techSavviness === 'Methodical / Cautious') { scale(out, 'Postal Mail', 1.6); scale(out, 'Push Notifications', 0.7); }
+  return out;
 }
 
 function cognitiveLoadWeights(ctx) {
@@ -650,35 +696,17 @@ export function getConditionalWeights(node, context = {}) {
       };
     }
 
-    case 'hardwareOS': {
-      const highTier = context.salaryRange === '$95,000 – $139,999' || context.salaryRange === '$140,000+';
-      if (context.techSavviness === 'Power User' && highTier) {
-        return {
-          'Dual-Monitor Desktop + Flagship Phone': 45,
-          '14" Laptop + Flagship Phone': 40,
-          '16" Workstation Laptop': 15
-        };
-      }
-      if (context.ageGroup === '65+') {
-        return {
-          '15" Windows Laptop + Mid-range Android': 36,
-          'Large Tablet + Wi-Fi': 34,
-          'Budget Android Phone': 30
-        };
-      }
-      if (context.salaryRange === 'Under $25,000' || context.salaryRange === '$25,000 – $44,999') {
-        return {
-          'Mid-range Smartphone (Primary)': 42,
-          'Budget Smartphone + Shared Tablet': 34,
-          '13"–15" Laptop + Mid-range Smartphone': 24
-        };
-      }
-      return {
-        '13"–15" Laptop + Mid-range Smartphone': 44,
-        'Mid-range Smartphone (Primary)': 34,
-        'Budget Smartphone + Shared Tablet': 22
-      };
-    }
+    case 'computerType':
+      return computerWeights(context);
+
+    case 'mobileDevice':
+      return mobileWeights(context);
+
+    case 'primaryDevice':
+      return primaryDeviceWeights(context);
+
+    case 'preferredChannel':
+      return channelWeights(context);
 
     case 'connectivity': {
       const nat = context.nationality || '';

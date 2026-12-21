@@ -1,5 +1,6 @@
 // js/ui/renderer.js
 import { createAvatarSvg } from './avatar.js';
+import { deviceText, PRIMARY_COMPUTER } from '../data/devices.js';
 
 function createFieldRow(label, value) {
   const item = document.createElement('div');
@@ -210,9 +211,10 @@ export function renderPersonaDossier(persona, { locks = {}, onToggleLock } = {})
     renderKeyValueList(
       [
         ['Tech Savviness', persona.ecosystem.techSavviness, 'ecosystem.techSavviness'],
-        ['Hardware & OS', persona.ecosystem.hardwareOS, 'ecosystem.hardwareOS'],
+        ['Computer Type', deviceText(persona.ecosystem.computerType, persona.ecosystem.primaryDevice === PRIMARY_COMPUTER), 'ecosystem.computerType'],
+        ['Mobile Device', deviceText(persona.ecosystem.mobileDevice, persona.ecosystem.primaryDevice !== PRIMARY_COMPUTER), 'ecosystem.mobileDevice'],
         ['Connectivity', persona.ecosystem.connectivity, 'ecosystem.connectivity'],
-        ['Preferred Channel', persona.behavioral.preferredChannel, 'ecosystem.preferredChannel'],
+        ['Preferred Channel', persona.ecosystem.preferredChannel, 'ecosystem.preferredChannel'],
       ],
       lockOpts
     )

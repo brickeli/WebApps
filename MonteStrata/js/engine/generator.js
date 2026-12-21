@@ -65,12 +65,14 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
     locks,
     outlierFactor
   );
-  const hardwareOS = resolveAttribute(
-    'ecosystem.hardwareOS',
-    getConditionalWeights('hardwareOS', { ageGroup, salaryRange, techSavviness }),
-    locks,
-    outlierFactor
-  );
+  const deviceCtx = { ageGroup, salaryRange, techSavviness, occupation };
+  let computerType = resolveAttribute('ecosystem.computerType', getConditionalWeights('computerType', deviceCtx), locks, outlierFactor);
+  let mobileDevice = resolveAttribute('ecosystem.mobileDevice', getConditionalWeights('mobileDevice', deviceCtx), locks, outlierFactor);
+  // Everyone has at least one device; a missing one makes the other the primary.
+  if (computerType === 'None' && mobileDevice === 'None') mobileDevice = 'Mid-range Smartphone / 390px';
+  const primaryDevice = computerType === 'None' ? 'Mobile Device'
+    : mobileDevice === 'None' ? 'Computer'
+      : resolveAttribute('ecosystem.primaryDevice', getConditionalWeights('primaryDevice', deviceCtx), locks, outlierFactor);
 
   const household = resolveAttribute('context.household', situation.household, locks, outlierFactor);
   const bandwidth = resolveAttribute('context.bandwidth', situation.bandwidth, locks, outlierFactor);
@@ -130,12 +132,13 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
   );
   const trustPosture = resolveAttribute('behavioral.trustPosture', behavior.trustPosture, locks, outlierFactor);
   const adoptionTrigger = resolveAttribute('behavioral.adoptionTrigger', behavior.adoptionTrigger, locks, outlierFactor);
-  const preferredChannel = resolveAttribute(
-    'behavioral.preferredChannel',
-    ecosystem.preferredChannels,
-    locks,
-    outlierFactor
-  );
+  // One or two contact channels, e.g. "SMS / Text + Email" (a lock keeps whatever combination was locked).
+  const channelWeights = getConditionalWeights('preferredChannel', { ageGroup, techSavviness });
+  let preferredChannel = resolveAttribute('ecosystem.preferredChannel', channelWeights, locks, outlierFactor);
+  if (!Object.hasOwn(locks, 'ecosystem.preferredChannel') && Math.random() < 0.55) {
+    const rest = Object.fromEntries(Object.entries(channelWeights).filter(([k]) => k !== preferredChannel));
+    preferredChannel = `${preferredChannel} + ${resolveAttribute('ecosystem.preferredChannel#2', rest, {}, outlierFactor)}`;
+  }
   const errorRecovery = resolveAttribute('behavioral.errorRecovery', behavior.errorRecovery, locks, outlierFactor);
   const onboardingPatience = resolveAttribute(
     'behavioral.onboardingPatience',
@@ -207,8 +210,11 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
     },
     ecosystem: {
       techSavviness,
-      hardwareOS,
-      connectivity
+      computerType,
+      mobileDevice,
+      primaryDevice,
+      connectivity,
+      preferredChannel
     },
     behavioral: {
       painPoints: [primaryPainPoint],
@@ -216,7 +222,6 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
       jtbd,
       trustPosture,
       adoptionTrigger,
-      preferredChannel,
       errorRecovery,
       onboardingPatience,
       commitmentCaution,

@@ -5,6 +5,7 @@
 
 import { mulberry32, hash, randn, sigmoid, clamp } from './rng.js';
 import { formatStepTag } from './monteCarlo.js';
+import { layoutFor, stepMode } from './responsive.js';
 
 export const LOGIT_PER_POINT = 0.6; // one old "friction point" ≈ 0.7 logit of success probability
 const ABILITY = {
@@ -24,7 +25,7 @@ export function stepKind(step) {
 const lc = (s) => String(s || '').toLowerCase();
 
 /** Evaluates every friction rule for one persona on one step. Returns graded points per rule. */
-export function stepPenalties(step, index, persona, profile, overrides = {}) {
+export function stepPenalties(step, index, persona, profile, overrides = {}, prevStep = null) {
   const { flags, ctx } = profile;
   const tag = formatStepTag(step, index);
   const readingLevel = persona.behavioral?.readingLevel || '';
@@ -54,7 +55,15 @@ export function stepPenalties(step, index, persona, profile, overrides = {}) {
   if (ctx.hardClock && step.complexityScore >= 3) add(1, 'Hard time deadline on complex step');
   if (step.isHighStakes && (flags.tripleChecks || flags.rushes)) add(1, 'High-stakes step conflicts with commitment caution habit');
   if (step.hasHardTimeout && (ctx.interrupted || flags.cautiousTech || flags.motor)) add(0.5 / (step.timeoutMult || 1), 'Hard session timeout pressure during step');
-  if (step.inputModality === 'precision-pointer' && (flags.motor || ctx.oneHandedOrMoving || flags.phone)) add(1, 'Precision pointer control is hard on touch/keyboard/moving input');
+  const layout = layoutFor(persona, profile, stepMode(step, overrides));
+  const prevLayout = prevStep ? layoutFor(persona, profile, stepMode(prevStep, overrides)) : null;
+  if (step.inputModality === 'precision-pointer' && (flags.motor || ctx.oneHandedOrMoving || layout.touch)) add(1, 'Precision pointer control is hard on touch/keyboard/moving input');
+  // Responsive design: screen-vs-layout mismatch hurts input-heavy steps most; switching devices costs once, on step 1.
+  const layoutWeight = step.inputModality === 'text-entry' || step.inputModality === 'precision-pointer' ? 1 : 0.6;
+  for (const lp of layout.points) {
+    if (lp.firstStepOnly) { if (!prevLayout || prevLayout.used.label !== layout.used.label) add(lp.pts, lp.text); } // only when the person has to change device
+    else add(lp.pts * layoutWeight, lp.text);
+  }
 
   // Better-than-baseline design earns a small relief for the users it helps.
   let relief = 0;
@@ -97,7 +106,7 @@ export function runPersona({ persona, profile, steps, scenario, overrides, seed,
   for (let s = 0; s < m; s++) {
     const st = steps[s];
     const rng = mulberry32(hash(seed, idx, s + 1, 17)); // per-step stream => paired what-if runs
-    const pen = stepPenalties(st, s, persona, profile, overrides);
+    const pen = stepPenalties(st, s, persona, profile, overrides, s > 0 ? steps[s - 1] : null);
     stepReasons[s] = pen.items.map((i) => i.reason);
     const w = ABILITY[stepKind(st)];
     let ability = 0;
@@ -111,7 +120,7 @@ export function runPersona({ persona, profile, steps, scenario, overrides, seed,
     if (time > budget) { out = 1; stop = s; dropReason = ctx.shortBurst ? FLOW_BURST : ctx.hardClock ? 'Ran out of time under a hard clock' : 'Ran out of time or patience'; break; }
     if (uDis < (1 - t.motivation) * difficulty * 0.08) { out = 1; stop = s; dropReason = 'Disengaged before trying (low motivation vs step effort)'; break; }
 
-    const timeMult = (1.6 - 0.8 * t.tech) * (1.3 - 0.5 * t.device) * (1 + 0.5 * t.a11y) * (f.nonEnglish && st.complexityScore >= 3 ? 1.15 : 1);
+    const timeMult = (1.6 - 0.8 * t.tech) * (1.3 - 0.5 * t.device) * (1 + 0.5 * t.a11y) * (f.nonEnglish && st.complexityScore >= 3 ? 1.15 : 1) * layoutFor(persona, profile, stepMode(st, overrides)).timeMult;
     let ok = false, dropped = false;
     for (let a = 1; a <= maxAttempts; a++) {
       attempts[s]++;

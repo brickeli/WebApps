@@ -10,6 +10,12 @@ export const INPUT_MODALITIES = [
   ['precision-pointer', 'Precision pointer (drag, small targets)']
 ];
 
+export const RESPONSIVE_OPTIONS = [
+  ['responsive', 'Fully Responsive (Desktop & Mobile)'],
+  ['desktop', 'Desktop Only'],
+  ['mobile', 'Mobile Only']
+];
+
 export const COMPLEXITY_LEVELS = [
   [1, '1 · Trivial'],
   [2, '2 · Simple'],
@@ -28,7 +34,7 @@ const stripNumber = (label) => String(label || '').replace(/^\s*\d+\.\s*/, '').t
 export function blankStep(label = 'New step') {
   return {
     id: uid('step'), label, minContrastRatio: 4.5, minTapTargetPx: 44, estimatedSeconds: 30, complexityScore: 2,
-    requiresMemoryRecall: false, penalizesInterruptions: false, isHighStakes: false, hasHardTimeout: false, inputModality: 'standard'
+    requiresMemoryRecall: false, penalizesInterruptions: false, isHighStakes: false, hasHardTimeout: false, inputModality: 'standard', responsive: 'responsive'
   };
 }
 
@@ -54,7 +60,8 @@ export function sanitizeScenario(s) {
     penalizesInterruptions: Boolean(st.penalizesInterruptions),
     isHighStakes: Boolean(st.isHighStakes),
     hasHardTimeout: Boolean(st.hasHardTimeout),
-    inputModality: INPUT_MODALITIES.some(([k]) => k === st.inputModality) ? st.inputModality : 'standard'
+    inputModality: INPUT_MODALITIES.some(([k]) => k === st.inputModality) ? st.inputModality : 'standard',
+    responsive: RESPONSIVE_OPTIONS.some(([k]) => k === st.responsive) ? st.responsive : 'responsive'
   }));
   return {
     ...s,
