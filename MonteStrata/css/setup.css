@@ -158,9 +158,9 @@
 
   .data-table { width: 100%; border-collapse: collapse; font-size: var(--text-md); }
   .data-table th, .data-table td { padding: var(--space-2) var(--space-2); border-bottom: 1px solid rgb(var(--border-subtle)); text-align: center; }
-  .data-table th:first-child { text-align: left; font-weight: 600; }
+  .data-table th:first-child { text-align: left; font-weight: 600; min-width: 150px; }
   .data-table thead th { color: rgb(var(--text-secondary)); font-weight: 600; font-size: var(--text-xs); }
-  .data-table--steps input[type="number"], .data-table--steps select { width: 100%; max-width: 110px; min-height: var(--control-h-sm); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
+  .data-table--steps input[type="number"], .data-table--steps select { width: 100%; max-width: 110px; min-width: 70px; min-height: var(--control-h-sm); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); }
 
   .fix-lab__actions { display: flex; gap: var(--space-2); margin: var(--space-4) 0; flex-wrap: wrap; }
   .fix-lab__headline { font-size: var(--text-lg); font-weight: 600; margin: var(--space-2) 0; }
