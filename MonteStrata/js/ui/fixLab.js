@@ -45,7 +45,7 @@ export function renderFixLab(report) {
   // Responsive design: the only fix is supporting both screen sizes, so it is disabled when the test already did
   const allResponsive = steps.every((st) => stepMode(st, report.overrides) === 'responsive');
   const baseResponsive = allResponsive ? 'responsive' : 'limited';
-  ctl.responsive = { sel: h('select', { id: 'fx-responsive', disabled: baseResponsive === 'responsive' }, [['inherit', 'As tested'], ['responsive', 'Fully responsive']].map(([v, l]) => h('option', { value: v }, l))) };
+  ctl.responsive = { sel: h('select', { id: 'fx-responsive', disabled: baseResponsive === 'responsive' }, [['inherit', 'As built'], ['responsive', 'Fully responsive']].map(([v, l]) => h('option', { value: v }, l))) };
   const offline = h('input', { type: 'checkbox', id: 'fx-offline' });
   ctl.offline = { cb: offline };
 
