@@ -1,12 +1,10 @@
 // js/ui/stressTest.js
 const DEMO_DIMENSIONS = [
-  { key: 'educationLevel', label: 'Education Level' },
-  { key: 'primaryLanguage', label: 'Language / Locale' },
-  { key: 'vision', label: 'Vision' },
+  { key: 'assistiveTech', label: 'Assistive Tech' },
+  { key: 'cognitiveLoad', label: 'Cognitive Load' },
   { key: 'hearing', label: 'Hearing' },
   { key: 'motor', label: 'Motor' },
-  { key: 'cognitiveLoad', label: 'Cognitive Load' },
-  { key: 'assistiveTech', label: 'Assistive Tech' }
+  { key: 'vision', label: 'Vision' }
 ];
 
 function getImprovementSuggestions(step, scenario) {
