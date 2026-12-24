@@ -2,6 +2,7 @@
 // Setup screen: pick a preset or a saved custom scenario (or start from scratch), tune every step in the
 // step table (conditions open per step), read the run-wide testing parameters and the scenario summary.
 import { SCENARIO_PRESETS } from '../data/scenarios.js';
+import { ICON } from './icons.js';
 import { COMPLEXITY_LEVELS, READABILITY_LEVELS, DEFAULT_TEXT_PX, blankScenario, blankStep, cloneScenario, sanitizeScenario, loadCustomScenarios, saveCustomScenarios } from '../data/customScenarios.js';
 import { scenarioModeLabel } from '../engine/responsive.js';
 import { h } from './dom.js';
@@ -35,24 +36,6 @@ const TOGGLES = [
 // Short names for the step table's narrow columns
 const TABLE_INPUTS = [['standard', 'Standard'], ['text-entry', 'Text Entry'], ['precision-pointer', 'Precision Pointer']];
 const TABLE_RESPONSIVE = [['responsive', 'Fully Responsive'], ['desktop', 'Desktop Only'], ['mobile', 'Mobile Only']];
-
-const ICON = {
-  check: () => svg('0 0 24 24', 12, '<path d="M5 12l5 5 9-10"/>', { 'stroke-width': 3 }),
-  info: () => svg('0 0 24 24', 18, '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', { 'stroke-width': 2 }),
-  chevron: () => svg('0 0 24 24', 16, '<path class="link-btn__chev" d="M6 9l6 6 6-6"/>', { 'stroke-width': 2.5 }),
-  dots: () => { const s = svg('0 0 24 24', 20, '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', {}); s.setAttribute('fill', 'currentColor'); s.setAttribute('stroke', 'none'); return s; }
-};
-function svg(viewBox, size, inner, attrs) {
-  const NS = 'http://www.w3.org/2000/svg';
-  const el = document.createElementNS(NS, 'svg');
-  el.setAttribute('viewBox', viewBox); el.setAttribute('width', size); el.setAttribute('height', size);
-  el.setAttribute('fill', 'none'); el.setAttribute('stroke', 'currentColor');
-  el.setAttribute('stroke-linecap', 'round'); el.setAttribute('stroke-linejoin', 'round');
-  el.setAttribute('aria-hidden', 'true'); el.setAttribute('focusable', 'false');
-  Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
-  el.innerHTML = inner;
-  return el;
-}
 
 // ---------------------------------------------------------------- scenario cards
 function selectScenario(id) {
@@ -264,8 +247,8 @@ function renderBuilder() {
         h('p', { id: 'builder-status', class: 'builder__status', role: 'status' }, statusText())),
       h('div', { class: 'builder__head-actions' },
         (preset || saved) && state.dirty ? h('button', { type: 'button', class: 'btn btn--secondary', onclick: () => selectScenario(state.selectedId) }, 'Discard edits') : null,
-        h('button', { type: 'button', class: 'btn btn--secondary', onclick: saveDraft }, saved ? 'Save changes' : 'Save Scenario'),
-        saved ? h('button', { type: 'button', class: 'btn btn--secondary', onclick: deleteSaved }, 'Delete') : null)),
+        h('button', { type: 'button', class: 'btn btn--secondary icon-btn', onclick: saveDraft }, ICON.save(), saved ? 'Save changes' : 'Save Scenario'),
+        saved ? h('button', { type: 'button', class: 'btn btn--secondary icon-btn', onclick: deleteSaved }, ICON.trash(), 'Delete') : null)),
     h('div', { class: 'builder__grid builder__grid--top' },
       h('label', { class: 'field field--compact' }, h('span', {}, 'Scenario Name'), h('input', { type: 'text', value: d.name, maxLength: 60, oninput: (e) => { d.name = e.target.value; markDirty(); } })),
       h('label', { class: 'field field--compact' }, h('span', {}, 'Description'), h('input', { type: 'text', value: d.summary || '', maxLength: 140, placeholder: 'What is the user trying to do?', oninput: (e) => { d.summary = e.target.value; markDirty(); } }))),

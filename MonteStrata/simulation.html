@@ -65,7 +65,7 @@
             <h1 id="setup-heading" class="page-head__title" tabindex="-1">Use Case Simulation</h1>
             <p class="note">Select a use case, configure its steps and cohort, then run the simulation. Evaluate design mitigations in the Fix Impact tab after results load.</p>
           </div>
-          <button id="back-to-results-btn" type="button" class="btn btn--secondary" hidden>Return to results</button>
+          <button id="back-to-results-btn" type="button" class="btn btn--secondary icon-btn" data-icon="arrowRight" hidden>Return to Results</button>
         </div>
 
         <section class="setup__section" aria-labelledby="setup-1-heading">
@@ -150,16 +150,16 @@
           </div>
           <div class="results__actions">
             <details id="export-menu" class="export-menu">
-              <summary class="btn btn--secondary">Export CSV</summary>
+              <summary class="btn btn--secondary icon-btn" data-icon="export">Export CSV</summary>
               <div class="export-menu__panel" role="group" aria-label="Export run data as CSV">
-                <button type="button" class="export-menu__item" data-export="summary">Run Summary<small>Setup, outcomes, duration, errors, and causes</small></button>
-                <button type="button" class="export-menu__item" data-export="steps">By Step<small>First-try pass, drop-off, and duration per step</small></button>
-                <button type="button" class="export-menu__item" data-export="segments">By Segment<small>Outcome split and drop-off per segment</small></button>
-                <button type="button" class="export-menu__item" data-export="all">All Three Files</button>
+                <button type="button" class="export-menu__item" data-export="summary" data-icon="download">Run Summary<small>Setup, outcomes, duration, errors, and causes</small></button>
+                <button type="button" class="export-menu__item" data-export="steps" data-icon="download">By Step<small>First-try pass, drop-off, and duration per step</small></button>
+                <button type="button" class="export-menu__item" data-export="segments" data-icon="download">By Segment<small>Outcome split and drop-off per segment</small></button>
+                <button type="button" class="export-menu__item" data-export="all" data-icon="download">All Three Files</button>
               </div>
             </details>
-            <button id="edit-setup-btn" type="button" class="btn btn--secondary">Edit Setup</button>
-            <button id="rerun-btn" type="button" class="btn btn--primary">Run Again</button>
+            <button id="edit-setup-btn" type="button" class="btn btn--secondary icon-btn" data-icon="edit">Edit Setup</button>
+            <button id="rerun-btn" type="button" class="btn btn--primary icon-btn" data-icon="play">Run Again</button>
           </div>
         </div>
         <div class="inner-wrap results">
@@ -207,7 +207,7 @@
               <span>Rare</span>
             </div>
           </div>
-          <button id="run-stress-btn" type="button" class="btn btn--primary"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 4l13 8-13 8z"/></svg>Run Simulation</button>
+          <button id="run-stress-btn" type="button" class="btn btn--primary" data-icon="play">Run Simulation</button>
         </div>
       </div>
     </nav>

@@ -10,6 +10,7 @@ import { loadLocks, persistLocks } from './data/lockStore.js';
 import { migratePersona } from './data/personaSchema.js';
 import { initExportMenu } from './ui/exportMenu.js';
 import { downloadCsv, personaToCsv, personasToCsv, personaFilename, personasFilename } from './data/exporters.js';
+import { ICON } from './ui/icons.js';
 
 const state = {
   outlierFactor: 1.0,
@@ -68,8 +69,10 @@ function syncUI() {
 
   const exportAll = document.getElementById('export-saved-item');
   if (exportAll) {
-    exportAll.disabled = state.savedPersonas.length === 0;
-    exportAll.textContent = state.savedPersonas.length ? `Export saved personas (${state.savedPersonas.length})` : 'Export saved personas';
+    const count = state.savedPersonas.length;
+    exportAll.disabled = count === 0;
+    const label = count ? `Export Saved Personas (${count})` : 'Export Saved Personas';
+    exportAll.replaceChildren(ICON.download(), ' ', label);
   }
 
   renderPersonaTabs({

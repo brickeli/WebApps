@@ -59,10 +59,10 @@
     <header class="page-head inner-wrap">
       <h1 class="page-head__title">Persona Generator</h1>
       <details id="persona-export-menu" class="export-menu">
-        <summary class="btn btn--secondary"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export CSV</summary>
+        <summary class="btn btn--secondary icon-btn" data-icon="export">Export CSV</summary>
         <div class="export-menu__panel" role="group" aria-label="Export personas as CSV">
-          <button type="button" class="export-menu__item" data-export="persona">Export Single Persona</button>
-          <button type="button" class="export-menu__item" data-export="saved" id="export-saved-item">Export Saved Personas</button>
+          <button type="button" class="export-menu__item" data-export="persona" data-icon="download">Export Single Persona</button>
+          <button type="button" class="export-menu__item" data-export="saved" id="export-saved-item" data-icon="download">Export Saved Personas</button>
         </div>
       </details>
     </header>
@@ -112,7 +112,7 @@
               <span>Rare</span>
             </div>
           </div>
-          <button id="new-persona-btn" type="button" class="btn btn--primary"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="3.5"/><path d="M2.5 21c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><path d="M18.5 2.5l1.1 2.9 2.9 1.1-2.9 1.1-1.1 2.9-1.1-2.9-2.9-1.1 2.9-1.1z" fill="currentColor" stroke-width="1"/></svg>Generate Persona</button>
+          <button id="new-persona-btn" type="button" class="btn btn--primary" data-icon="persona">Generate Persona</button>
         </div>
       </div>
     </nav>

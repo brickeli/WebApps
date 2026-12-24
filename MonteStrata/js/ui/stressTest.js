@@ -1,4 +1,6 @@
 // js/ui/stressTest.js
+import { ICON } from './icons.js';
+
 const DEMO_DIMENSIONS = [
   { key: 'assistiveTech', label: 'Assistive Tech' },
   { key: 'cognitiveLoad', label: 'Cognitive Load' },
