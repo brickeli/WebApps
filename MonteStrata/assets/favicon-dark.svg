@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <defs>
+    <clipPath id="bell-clip-dark">
+      <path d="M 3 25 C 8.5 25, 10.5 7, 16 7 C 21.5 7, 23.5 25, 29 25 Z" />
+    </clipPath>
+  </defs>
+
+  
+  <rect width="32" height="32" rx="7" fill="#18121e" />
+
+  
+  <g clip-path="url(#bell-clip-dark)">
+    
+    <rect x="0" y="0" width="32" height="32" fill="#6b21a8" fill-opacity="0.55" />
+    
+    <rect x="11.5" y="0" width="9" height="32" fill="#a855f7" fill-opacity="0.45" />
+    
+    <line x1="16" y1="7" x2="16" y2="25" stroke="#e9d5ff" stroke-width="1.25" stroke-dasharray="2.5 2" stroke-linecap="round" />
+  </g>
+
+  
+  <path d="M 3 25 C 8.5 25, 10.5 7, 16 7 C 21.5 7, 23.5 25, 29 25" fill="none" stroke="#c084fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
