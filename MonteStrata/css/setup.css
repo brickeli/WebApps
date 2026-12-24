@@ -67,7 +67,7 @@
     transition: border-color var(--transition-fast), background-color var(--transition-fast);
   }
 
-  .scenario-card:hover { border-color: rgb(var(--action-primary) / 0.7); }
+  .scenario-card:hover { border-color: rgb(var(--action-primary) / 0.7); background: rgb(var(--action-primary) / 0.05); box-shadow: 0 2px 8px rgb(var(--action-primary) / 0.14); }
   .scenario-card input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
   .scenario-card.is-selected { border: 2px solid rgb(var(--action-primary)); padding: calc(var(--space-4) - 1px); background: rgb(var(--action-primary) / 0.06); }
   .scenario-card:has(input:focus-visible) { outline: 2px solid rgb(var(--focus-ring)); outline-offset: 2px; }

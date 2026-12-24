@@ -217,6 +217,7 @@
   .btn:hover,
   select:hover {
     border-color: rgb(var(--action-primary));
+    box-shadow: 0 2px 8px rgb(var(--action-primary) / 0.14);
   }
 
   .btn--primary {
@@ -226,11 +227,19 @@
     font-weight: 600;
   }
 
+  .btn--primary:hover {
+    background: rgb(var(--action-primary) / 0.95);
+  }
+
   .btn--secondary {
     background: transparent;
     border-color: rgb(var(--action-primary));
     color: rgb(var(--action-primary));
     font-weight: 600;
+  }
+
+  .btn--secondary:hover {
+    background: rgb(var(--action-primary) / 0.05);
   }
 
   .btn--secondary:disabled {
@@ -868,6 +877,7 @@
 
   .failures__btn:hover {
     background: rgb(var(--bg-subtle) / 0.5);
+    background: rgb(var(--action-primary) / 0.05);
     box-shadow: 0 2px 8px rgb(var(--action-primary) / 0.14);
   }
 
