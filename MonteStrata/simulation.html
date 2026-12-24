@@ -69,60 +69,61 @@
         </div>
 
         <section class="setup__section" aria-labelledby="setup-1-heading">
-          <h2 id="setup-1-heading" class="setup__title"><span class="setup__num" aria-hidden="true">1</span>Select a use case</h2>
+          <h2 id="setup-1-heading" class="setup__title"><span class="setup__num" aria-hidden="true">1</span>Scenario Selection</h2>
+          <p class="note">Choose from pre-built use cases or create your own.</p>
           <div id="scenario-cards" class="scenario-grid" role="radiogroup" aria-label="Use cases"></div>
         </section>
 
         <section class="setup__section" aria-labelledby="setup-2-heading">
-          <h2 id="setup-2-heading" class="setup__title"><span class="setup__num" aria-hidden="true">2</span>Configure the flow</h2>
+          <h2 id="setup-2-heading" class="setup__title"><span class="setup__num" aria-hidden="true">2</span>Step Configuration</h2>
           <div id="scenario-builder" class="builder"></div>
         </section>
 
         <section class="setup__section" aria-labelledby="setup-3-heading">
-          <h2 id="setup-3-heading" class="setup__title"><span class="setup__num" aria-hidden="true">3</span>Test conditions</h2>
+          <h2 id="setup-3-heading" class="setup__title"><span class="setup__num" aria-hidden="true">3</span>Testing Conditions</h2>
           <p class="note">Overrides apply across every step. Select &ldquo;Persona baseline&rdquo; to keep each persona&rsquo;s sampled condition.</p>
           <div class="setup__grid">
             <label class="field field--compact" for="override-connectivity">
               <span>Connectivity</span>
               <select id="override-connectivity">
-                <option value="inherit" selected>Persona baseline</option>
-                <option value="steady">Steady broadband</option>
-                <option value="fluctuating">Fluctuating connection</option>
-                <option value="throttled">Throttled cellular</option>
-                <option value="dead-zones">Spotty / dead zones</option>
+                <option value="inherit" selected>Persona Baseline</option>
+                <option value="steady">Steady Broadband</option>
+                <option value="fluctuating">Fluctuating Connection</option>
+                <option value="throttled">Throttled Cellular</option>
+                <option value="dead-zones">Spotty / Dead Zones</option>
               </select>
             </label>
             <label class="field field--compact" for="override-time-pressure">
-              <span>Time pressure</span>
+              <span>Time Pressure</span>
               <select id="override-time-pressure">
-                <option value="inherit" selected>Persona baseline</option>
+                <option value="inherit" selected>Persona Baseline</option>
                 <option value="unrushed">Unhurried</option>
-                <option value="short-burst">Short burst (2&ndash;5 min)</option>
-                <option value="hard-clock">Strict deadline</option>
+                <option value="short-burst">Short Burst (2&ndash;5 min)</option>
+                <option value="hard-clock">Strict Deadline</option>
               </select>
             </label>
             <label class="field field--compact" for="retry-attempts">
-              <span>Retry budget</span>
+              <span>Retry Budget</span>
               <select id="retry-attempts">
-                <option value="1">1 attempt (no retries)</option>
-                <option value="2">2 attempts per step</option>
-                <option value="3" selected>3 attempts per step</option>
-                <option value="4">4 attempts per step</option>
-                <option value="5">5 attempts per step</option>
+                <option value="1">1 Attempt (no retries)</option>
+                <option value="2">2 Attempts per Step</option>
+                <option value="3" selected>3 Attempts per Step</option>
+                <option value="4">4 Attempts per Step</option>
+                <option value="5">5 Attempts per Step</option>
               </select>
             </label>
           </div>
           <div class="setup__grid">
             <label class="field field--compact" for="sim-mode">
-              <span>Cohort source</span>
+              <span>Cohort Source</span>
               <select id="sim-mode">
-                <option value="standard" selected>Random cohort</option>
-                <option value="locks">Locked traits</option>
-                <option value="saved">Saved personas</option>
+                <option value="standard" selected>Random Cohort</option>
+                <option value="locks">Locked Traits</option>
+                <option value="saved">Saved Personas</option>
               </select>
             </label>
             <label class="field field--compact" for="cohort-size-select">
-              <span>Cohort size</span>
+              <span>Cohort Size</span>
               <select id="cohort-size-select">
                 <option value="2500">2,500</option>
                 <option value="5000" selected>5,000</option>
@@ -135,7 +136,7 @@
         </section>
 
         <section class="setup__section" aria-labelledby="setup-4-heading">
-          <h2 id="setup-4-heading" class="setup__title"><span class="setup__num" aria-hidden="true">4</span>Run summary</h2>
+          <h2 id="setup-4-heading" class="setup__title"><span class="setup__num" aria-hidden="true">4</span>Simulation Summary</h2>
           <div id="scenario-summary" class="summary"></div>
         </section>
       </section>
@@ -151,14 +152,14 @@
             <details id="export-menu" class="export-menu">
               <summary class="btn btn--secondary">Export CSV</summary>
               <div class="export-menu__panel" role="group" aria-label="Export run data as CSV">
-                <button type="button" class="export-menu__item" data-export="summary">Run summary<small>Setup, outcomes, duration, errors, and causes</small></button>
-                <button type="button" class="export-menu__item" data-export="steps">By step<small>First-try pass, drop-off, and duration per step</small></button>
-                <button type="button" class="export-menu__item" data-export="segments">By segment<small>Outcome split and drop-off per segment</small></button>
-                <button type="button" class="export-menu__item" data-export="all">All three files</button>
+                <button type="button" class="export-menu__item" data-export="summary">Run Summary<small>Setup, outcomes, duration, errors, and causes</small></button>
+                <button type="button" class="export-menu__item" data-export="steps">By Step<small>First-try pass, drop-off, and duration per step</small></button>
+                <button type="button" class="export-menu__item" data-export="segments">By Segment<small>Outcome split and drop-off per segment</small></button>
+                <button type="button" class="export-menu__item" data-export="all">All Three Files</button>
               </div>
             </details>
-            <button id="edit-setup-btn" type="button" class="btn btn--secondary">Edit setup</button>
-            <button id="rerun-btn" type="button" class="btn btn--primary">Re-run</button>
+            <button id="edit-setup-btn" type="button" class="btn btn--secondary">Edit Setup</button>
+            <button id="rerun-btn" type="button" class="btn btn--primary">Run Again</button>
           </div>
         </div>
         <div class="inner-wrap results">

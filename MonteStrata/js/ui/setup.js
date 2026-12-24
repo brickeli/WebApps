@@ -25,16 +25,16 @@ const ensureIds = (s) => { s.steps.forEach((st, i) => { if (!st.id) st.id = `ste
 
 // What each condition toggle means (shown in the info tooltip next to it)
 const TOGGLES = [
-  { key: 'requiresMemoryRecall', label: 'Requires memory', tag: 'Requires memory', tip: 'Forces personas to recall details from an earlier screen—like a code, address, or promo—raising drop-off under high cognitive load or interruptions.'},
-  { key: 'isHighStakes', label: 'High stakes', tag: 'High stakes', tip: 'Models irreversible steps like payments or final submissions. Errors carry heavier penalties, and cautious or low-trust personas stall longer.'},
-  { key: 'penalizesInterruptions', label: 'Interruption sensitive', tag: 'Interruption sensitive', tip: 'Wipes current step progress on calls, alerts, or app switches, heavily penalizing distracted or mobile-errand cohorts.'},
-  { key: 'hasHardTimeout', label: 'Hard timeout', tag: 'Hard timeout', tip: 'Adds a strict session or code countdown. Slower readers, assistive-tech users, and high-friction runs risk expiring mid-step.'},
-  { key: 'autosave', label: 'Autosave & offline resilience', tag: 'Autosave', tip: 'Persists field progress continuously so brief signal drops or context switches do not force a restart on this step.'}
+  { key: 'requiresMemoryRecall', label: 'Requires Memory', tag: 'Requires memory', tip: 'Forces personas to recall details from an earlier screen—like a code, address, or promo—raising drop-off under high cognitive load or interruptions.'},
+  { key: 'isHighStakes', label: 'High Stakes', tag: 'High stakes', tip: 'Models irreversible steps like payments or final submissions. Errors carry heavier penalties, and cautious or low-trust personas stall longer.'},
+  { key: 'penalizesInterruptions', label: 'Interruption Sensitive', tag: 'Interruption sensitive', tip: 'Wipes current step progress on calls, alerts, or app switches, heavily penalizing distracted or mobile-errand cohorts.'},
+  { key: 'hasHardTimeout', label: 'Hard Timeout', tag: 'Hard timeout', tip: 'Adds a strict session or code countdown. Slower readers, assistive-tech users, and high-friction runs risk expiring mid-step.'},
+  { key: 'autosave', label: 'Autosave & Offline Resilience', tag: 'Autosave', tip: 'Persists field progress continuously so brief signal drops or context switches do not force a restart on this step.'}
 ];
 
 // Short names for the step table's narrow columns
-const TABLE_INPUTS = [['standard', 'Standard'], ['text-entry', 'Text entry'], ['precision-pointer', 'Precision pointer']];
-const TABLE_RESPONSIVE = [['responsive', 'Fully responsive'], ['desktop', 'Desktop only'], ['mobile', 'Mobile only']];
+const TABLE_INPUTS = [['standard', 'Standard'], ['text-entry', 'Text Entry'], ['precision-pointer', 'Precision Pointer']];
+const TABLE_RESPONSIVE = [['responsive', 'Fully Responsive'], ['desktop', 'Desktop Only'], ['mobile', 'Mobile Only']];
 
 const ICON = {
   check: () => svg('0 0 24 24', 12, '<path d="M5 12l5 5 9-10"/>', { 'stroke-width': 3 }),
@@ -86,7 +86,7 @@ function renderCards() {
   const unsavedNew = state.draft && !isPreset(state.selectedId) && !isSavedCustom(state.selectedId);
   if (unsavedNew) kids.push(card({ ...state.draft, summary: state.draft.summary || 'Unsaved custom scenario' }, { custom: true }));
   kids.push(h('button', { type: 'button', class: 'scenario-card scenario-card--new', onclick: () => selectScenario('__new__') },
-    h('span', { class: 'scenario-card__plus', 'aria-hidden': 'true' }, '+'), h('strong', {}, 'Create your own'), h('span', { class: 'scenario-card__summary' }, 'Start from a blank flow and define each step.')));
+    h('span', { class: 'scenario-card__plus', 'aria-hidden': 'true' }, '+'), h('strong', {}, 'Build a Custom Scenario'), h('span', { class: 'scenario-card__summary' }, 'Start from a blank flow and define each step.')));
   box.replaceChildren(...kids);
 }
 
@@ -155,13 +155,13 @@ function stepRow(step, i, total) {
 
   const panel = h('div', { id: panelId, class: 'step__panel', hidden: !open },
     h('div', { class: 'step__panel-grid' },
-      unitField('Contrast ratio', val(step, 'minContrastRatio'), 1, 21, 0.1, ':1', (v) => setNum('minContrastRatio', v)),
-      unitField('Text size', val(step, 'textSizePx'), 8, 32, 1, 'px', (v) => setNum('textSizePx', v)),
-      unitField('Tap target', val(step, 'minTapTargetPx'), 16, 96, 1, 'px', (v) => setNum('minTapTargetPx', v)),
-      unitField('Typical time', num(step.estimatedSeconds, 30), 1, 900, 1, 's', (v) => setNum('estimatedSeconds', v))),
+      unitField('Contrast Ratio', val(step, 'minContrastRatio'), 1, 21, 0.1, ':1', (v) => setNum('minContrastRatio', v)),
+      unitField('Text Size', val(step, 'textSizePx'), 8, 32, 1, 'px', (v) => setNum('textSizePx', v)),
+      unitField('Tap Target', val(step, 'minTapTargetPx'), 16, 96, 1, 'px', (v) => setNum('minTapTargetPx', v)),
+      unitField('Typical Time', num(step.estimatedSeconds, 30), 1, 900, 1, 's', (v) => setNum('estimatedSeconds', v))),
     h('div', { class: 'step__toggles' },
       TOGGLES.map((def) => toggle(step, def, (k, v) => { step[k] = v; refreshCaption(); markDirty(); })),
-      h('button', { type: 'button', class: 'link-btn step__copy-all', onclick: () => copyToAll(step) }, 'Copy to all steps'))
+      h('button', { type: 'button', class: 'link-btn step__copy-all', onclick: () => copyToAll(step) }, 'Copy to All Steps'))
   );
 
   const menu = rowMenu(i, total);
@@ -171,8 +171,8 @@ function stepRow(step, i, total) {
       h('span', { class: 'step__num', 'aria-hidden': 'true' }, String(n)),
       h('input', { type: 'text', class: 'step__name', 'aria-label': `Step ${n} name`, value: String(step.label || '').replace(/^\s*\d+\.\s*/, ''), maxLength: 60, oninput: (e) => { step.label = e.target.value; markDirty(); } }),
       h('div', { class: 'step__fields' },
-        selectField('Input type', `s${n}-input`, TABLE_INPUTS, step.inputModality, (v) => set('inputModality', v)),
-        selectField('Responsive design', `s${n}-resp`, TABLE_RESPONSIVE, step.responsive || 'responsive', (v) => set('responsive', v)),
+        selectField('Input Type', `s${n}-input`, TABLE_INPUTS, step.inputModality, (v) => set('inputModality', v)),
+        selectField('Responsive Design', `s${n}-resp`, TABLE_RESPONSIVE, step.responsive || 'responsive', (v) => set('responsive', v)),
         selectField('Complexity', `s${n}-cx`, COMPLEXITY_LEVELS, step.complexityScore, (v) => set('complexityScore', Number(v))),
         selectField('Readability', `s${n}-read`, READABILITY_LEVELS, step.readability || 'standard', (v) => set('readability', v))),
       menu),
@@ -184,10 +184,10 @@ function stepRow(step, i, total) {
     return h('details', { class: 'row-menu' },
       h('summary', { class: 'row-menu__btn', 'aria-label': `Step ${n} actions`, title: 'Step actions' }, ICON.dots()),
       h('div', { class: 'row-menu__panel', role: 'menu' },
-        item('Move up', () => moveStep(idx, -1), idx === 0),
-        item('Move down', () => moveStep(idx, 1), idx === count - 1),
-        item('Duplicate step', () => duplicateStep(idx)),
-        item('Delete step', () => removeStep(idx), count <= 1)));
+        item('Move Up', () => moveStep(idx, -1), idx === 0),
+        item('Move Down', () => moveStep(idx, 1), idx === count - 1),
+        item('Duplicate Step', () => duplicateStep(idx)),
+        item('Delete Step', () => removeStep(idx), count <= 1)));
   }
 }
 
@@ -206,7 +206,7 @@ function renderSteps() {
   if (!box || !state.draft) return;
   const steps = state.draft.steps;
   box.replaceChildren(
-    h('div', { class: 'steps__head', 'aria-hidden': 'true' }, h('span', {}, 'Step'), h('span', {}, 'Name'), h('span', {}, 'Input type'), h('span', {}, 'Responsive design'), h('span', {}, 'Complexity'), h('span', {}, 'Readability'), h('span', {})),
+    h('div', { class: 'steps__head', 'aria-hidden': 'true' }, h('span', {}, 'Step'), h('span', {}, 'Name'), h('span', {}, 'Input type'), h('span', {}, 'Responsive Design'), h('span', {}, 'Complexity'), h('span', {}, 'Readability'), h('span', {})),
     ...steps.map((s, i) => stepRow(s, i, steps.length)),
     h('div', { class: 'steps__foot' },
       h('button', { type: 'button', class: 'link-btn', onclick: () => { const st = blankStep(`Step ${steps.length + 1}`); steps.push(st); state.openStep = null; markDirty(); renderSteps(); } }, '+ Add a step')));
@@ -264,10 +264,10 @@ function renderBuilder() {
         h('p', { id: 'builder-status', class: 'builder__status', role: 'status' }, statusText())),
       h('div', { class: 'builder__head-actions' },
         (preset || saved) && state.dirty ? h('button', { type: 'button', class: 'btn btn--secondary', onclick: () => selectScenario(state.selectedId) }, 'Discard edits') : null,
-        h('button', { type: 'button', class: 'btn btn--secondary', onclick: saveDraft }, saved ? 'Save changes' : 'Save as my scenario'),
+        h('button', { type: 'button', class: 'btn btn--secondary', onclick: saveDraft }, saved ? 'Save changes' : 'Save Scenario'),
         saved ? h('button', { type: 'button', class: 'btn btn--secondary', onclick: deleteSaved }, 'Delete') : null)),
     h('div', { class: 'builder__grid builder__grid--top' },
-      h('label', { class: 'field field--compact' }, h('span', {}, 'Scenario name'), h('input', { type: 'text', value: d.name, maxLength: 60, oninput: (e) => { d.name = e.target.value; markDirty(); } })),
+      h('label', { class: 'field field--compact' }, h('span', {}, 'Scenario Name'), h('input', { type: 'text', value: d.name, maxLength: 60, oninput: (e) => { d.name = e.target.value; markDirty(); } })),
       h('label', { class: 'field field--compact' }, h('span', {}, 'Description'), h('input', { type: 'text', value: d.summary || '', maxLength: 140, placeholder: 'What is the user trying to do?', oninput: (e) => { d.summary = e.target.value; markDirty(); } }))),
     h('label', { class: 'check check--inline' }, h('input', { type: 'checkbox', checked: Boolean(d.requiresStableConnection), onchange: (e) => { d.requiresStableConnection = e.target.checked; markDirty(); } }),
       h('span', {}, 'Needs a stable connection ', h('small', {}, '(a dropped connection costs the user an attempt, unless the step has autosave)'))),
@@ -279,12 +279,12 @@ function renderBuilder() {
 function whoLabel() {
   const mode = $('sim-mode')?.value || 'standard';
   const n = Math.round(num($('cohort-size-select')?.value, 1000)).toLocaleString();
-  if (mode === 'locks') return `${n} personas built around your locked traits`;
+  if (mode === 'locks') return `${n} Personas built around your locked traits`;
   if (mode === 'saved') {
     const picked = document.querySelectorAll('#sim-mode-detail input[type="checkbox"]:checked').length;
-    return `${n} runs across ${picked} saved persona${picked === 1 ? '' : 's'}`;
+    return `${n} Runs across ${picked} saved persona${picked === 1 ? '' : 's'}`;
   }
-  return `${n} random personas`;
+  return `${n} Random personas`;
 }
 
 function renderSummary() {
@@ -298,10 +298,10 @@ function renderSummary() {
   box.replaceChildren(
     h('div', { class: 'summary__head' }, h('strong', { class: 'summary__name' }, d.name || 'Untitled scenario'), h('span', { class: 'note' }, d.summary || 'No description')),
     h('dl', { class: 'summary__facts' },
-      fact('Steps', `${steps.length}${custom ? ` · ${custom} with custom conditions` : ''}`),
-      fact('Responsive design', scenarioModeLabel(steps, {})),
-      fact('Who', whoLabel()),
-      fact('Retry attempts', `${tries} ${tries === 1 ? 'try' : 'tries'} per step`)),
+      fact('Scenario Steps', `${steps.length}${custom ? ` · ${custom} with custom conditions` : ''}`),
+      fact('Responsive Design', scenarioModeLabel(steps, {})),
+      fact('Testing Sample', whoLabel()),
+      fact('Retry Attempts', `${tries} ${tries === 1 ? 'Try' : 'Tries'} per step`)),
     h('ol', { class: 'summary__steps' }, steps.map((st, i) => h('li', {},
       h('span', { class: 'summary__num', 'aria-hidden': 'true' }, String(i + 1)),
       h('span', {}, String(st.label || '').replace(/^\s*\d+\.\s*/, '') || `Step ${i + 1}`),
