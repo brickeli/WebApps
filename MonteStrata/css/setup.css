@@ -271,6 +271,7 @@
     .steps__head { display: none; }
     .step__row { grid-template-columns: 36px minmax(0, 1fr) 44px; gap: var(--space-3); }
     .step__row .row-menu { grid-column: 3; grid-row: 1; }
+    .step__panel { margin: 0 var(--space-4) var(--space-4) }
     .step__fields { display: grid; grid-row: 2; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
     .step__flabel { position: static; width: auto; height: auto; margin: 0 0 var(--space-1); clip: auto; overflow: visible; white-space: normal; font-size: var(--text-xs); font-weight: 500; color: rgb(var(--text-secondary)); }
     .step__field { gap: 0; }
@@ -280,12 +281,12 @@
   @media (max-width: 768px) {
     .fix-lab__row { grid-template-columns: 1fr; }
     .lab { padding: 0 var(--space-4); margin-top: var(--space-5); }
-    .setup__grid, .builder__grid--top { grid-template-columns: 1fr; }
     .toggle__tip { width: min(280px, 70vw); }
   }
   @media (max-width: 640px) {
     .scenario-grid, .summary__facts, .step__panel-grid, .step__fields { grid-template-columns: 1fr; }
     .summary { padding: var(--space-4); }
     .step__panel { margin: var(--space-2); padding: var(--space-4); }
+    .setup__grid, .builder__grid--top { grid-template-columns: 1fr; }
   }
 }

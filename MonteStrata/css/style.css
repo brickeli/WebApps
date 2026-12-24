@@ -1043,10 +1043,8 @@
   @media (max-width: 768px) {
     .dossier,
     .meta,
-    .identity__body {
-      grid-template-columns: 1fr;
-    }
-
+    .identity__body { grid-template-columns: 1fr; }
+    .persona-gen__row { justify-content: center; }
     .page-head, .persona-tabs { padding-inline: var(--space-4); }
     .dossier { padding: 0 var(--space-4); }
     .persona-gen__row { padding: var(--space-3) var(--space-4); }
