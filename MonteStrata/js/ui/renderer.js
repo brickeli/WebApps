@@ -1,5 +1,4 @@
 // js/ui/renderer.js
-import { createAvatarSvg } from './avatar.js';
 import { deviceText, PRIMARY_COMPUTER } from '../data/devices.js';
 
 function createFieldRow(label, value) {
@@ -19,8 +18,8 @@ function createLockIcon(isLocked) {
   const svgNS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(svgNS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '18');
-  svg.setAttribute('height', '18');
+  svg.setAttribute('width', '20');
+  svg.setAttribute('height', '20');
   svg.setAttribute('fill', 'none');
   svg.setAttribute('stroke', 'currentColor');
   svg.setAttribute('stroke-width', '2');
@@ -40,45 +39,53 @@ function createLockIcon(isLocked) {
   body.setAttribute('width', '14');
   body.setAttribute('height', '10');
   body.setAttribute('rx', '2');
+  body.setAttribute('fill', isLocked ? 'currentColor' : 'none');
 
   svg.append(shackle, body);
   return svg;
 }
 
-/**
- * Quick-lock pills for the identity header. Each pill toggles one lock key.
- * Age uses 'demographics.age'; the toggle handler locks the matching age group too.
- */
-const HEADER_LOCKS = [
-  ['Profession', 'demographics.occupation'],
-  ['Age', 'demographics.age'],
-  ['Location', 'demographics.nationality'],
-  ['Priority', 'demographics.primaryPriority']
-];
+/** Initials for the avatar circle ("Tariq Lindqvist" -> "TL"). */
+function initialsOf(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?';
+}
 
-function renderHeaderLocks({ locks = {}, onToggleLock } = {}) {
-  if (typeof onToggleLock !== 'function') return null;
+/**
+ * Lock chips under the persona name: Profession, Age and Location. Each chip shows the current value and toggles
+ * one lock key. Age uses 'demographics.age'; the toggle handler locks the matching age group too.
+ */
+function renderHeaderLocks(persona, { locks = {}, onToggleLock } = {}) {
+  const chips = [
+    ['Profession', 'demographics.occupation', persona.demographics.occupation],
+    ['Age', 'demographics.age', `Age ${persona.demographics.age} (${persona.demographics.ageGroup})`],
+    ['Location', 'demographics.nationality', persona.demographics.nationality]
+  ];
   const row = document.createElement('div');
   row.className = 'identity__locks';
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', 'Lock identity attributes');
 
-  for (const [label, key] of HEADER_LOCKS) {
+  for (const [label, key, text] of chips) {
     const isLocked = Boolean(locks[key]);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'pill pill--lock';
+    btn.className = 'chip-lock';
     btn.setAttribute('aria-pressed', String(isLocked));
-    btn.append(createLockIcon(isLocked), document.createTextNode(`${isLocked ? 'Unlock' : 'Lock'} ${label}`));
-    btn.addEventListener('click', () => onToggleLock(key));
+    btn.setAttribute('aria-label', `${isLocked ? 'Unlock' : 'Lock'} ${label.toLowerCase()}: ${text}`);
+    const span = document.createElement('span');
+    span.textContent = text;
+    btn.append(createLockIcon(isLocked), span);
+    if (typeof onToggleLock === 'function') btn.addEventListener('click', () => onToggleLock(key));
+    else btn.disabled = true;
     row.appendChild(btn);
   }
   return row;
 }
 
-function renderKeyValueList(entries, { locks = {}, onToggleLock } = {}) {
+function renderKeyValueList(entries, { locks = {}, onToggleLock, single = false } = {}) {
   const list = document.createElement('dl');
-  list.className = 'meta';
+  list.className = single ? 'meta meta--single' : 'meta';
 
   for (const [label, value, lockKey] of entries) {
     const row = document.createElement('div');
@@ -95,6 +102,7 @@ function renderKeyValueList(entries, { locks = {}, onToggleLock } = {}) {
 
     textGroup.append(dt, dd);
     row.append(textGroup);
+    row.dataset.locked = String(Boolean(lockKey && locks[lockKey]));
 
     if (lockKey && typeof onToggleLock === 'function') {
       const isLocked = Boolean(locks[lockKey]);
@@ -132,65 +140,64 @@ export function renderPersonaDossier(persona, { locks = {}, onToggleLock } = {})
   if (!identityEl || !a11yEl || !techEl || !behaviorEl) return;
   const lockOpts = { locks, onToggleLock };
 
-  // 1. Identity & Narrative Card
+  // 1. Identity & Narrative card: avatar + name + lock chips, then Narrative beside Demographics
   identityEl.replaceChildren();
   const headerRow = document.createElement('div');
   headerRow.className = 'identity';
 
-  const avatar = createAvatarSvg(persona);
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar';
+  avatar.setAttribute('role', 'img');
+  avatar.setAttribute('aria-label', `Avatar with initials ${initialsOf(persona.demographics.fullName)}`);
+  avatar.textContent = initialsOf(persona.demographics.fullName);
+
   const titleBlock = document.createElement('div');
   titleBlock.className = 'identity__title';
-
   const nameHeading = document.createElement('h3');
   nameHeading.className = 'identity__name';
   nameHeading.textContent = persona.demographics.fullName;
+  titleBlock.append(nameHeading, renderHeaderLocks(persona, lockOpts));
+  headerRow.append(avatar, titleBlock);
 
-  const roleMeta = document.createElement('p');
-  roleMeta.className = 'identity__role';
-  roleMeta.textContent = `${persona.demographics.occupation} · Age ${persona.demographics.age} (${persona.demographics.ageGroup}) · ${persona.demographics.nationality}`;
-
-  titleBlock.append(nameHeading, roleMeta);
-  const priorityBadge = document.createElement('div');
-  priorityBadge.className = 'identity__priority';
-
-  const priorityLabel = document.createElement('span');
-  priorityLabel.className = 'identity__priority-label';
-  priorityLabel.textContent = 'Top Priority';
-
-  const priorityValue = document.createElement('span');
-  priorityValue.className = 'identity__priority-value';
-  priorityValue.textContent = persona.demographics.priorities?.[0] || 'Unspecified';
-
-  priorityBadge.append(priorityLabel, priorityValue);
-  headerRow.append(avatar, titleBlock, priorityBadge);
-
-  const narrativeGroup = document.createElement('div');
-
+  const narrative = document.createElement('div');
+  narrative.className = 'identity__narrative';
+  const narrativeHeading = document.createElement('h3');
+  narrativeHeading.className = 'section-title';
+  narrativeHeading.textContent = 'Narrative';
+  const bioEl = document.createElement('p');
+  bioEl.textContent = persona.narrative.bio;
   const quoteEl = document.createElement('blockquote');
   quoteEl.className = 'quote';
   quoteEl.textContent = `“${persona.narrative.quote}”`;
-
-  const bioEl = document.createElement('p');
-  bioEl.textContent = persona.narrative.bio;
-
   const scenarioEl = document.createElement('p');
-  scenarioEl.className = 'callout';
   scenarioEl.textContent = persona.narrative.dayInTheLife;
+  narrative.append(narrativeHeading, bioEl, quoteEl, scenarioEl);
 
-  const demoList = renderKeyValueList(
-    [
-      ['Gender', persona.demographics.gender, 'demographics.gender'],
-      ['Religion / Worldview', persona.demographics.religion, 'demographics.religion'],
-      ['Salary Range', persona.demographics.salaryRange, 'demographics.salaryRange'],
-      ['Education Level', persona.demographics.educationLevel, 'demographics.educationLevel'],
-      ['Language & Locale', persona.demographics.primaryLanguage, 'demographics.primaryLanguage'],
-      ['Race / Ethnicity', persona.demographics.raceEthnicity, 'demographics.raceEthnicity'],
-    ],
-    lockOpts
+  const demographics = document.createElement('div');
+  demographics.className = 'identity__demographics';
+  const demoHeading = document.createElement('h3');
+  demoHeading.className = 'section-title';
+  demoHeading.textContent = 'Demographics';
+  demographics.append(
+    demoHeading,
+    renderKeyValueList(
+      [
+        ['Top priority', persona.demographics.priorities?.[0], 'demographics.primaryPriority'],
+        ['Gender', persona.demographics.gender, 'demographics.gender'],
+        ['Religion / worldview', persona.demographics.religion, 'demographics.religion'],
+        ['Salary range', persona.demographics.salaryRange, 'demographics.salaryRange'],
+        ['Education level', persona.demographics.educationLevel, 'demographics.educationLevel'],
+        ['Language and locale', persona.demographics.primaryLanguage, 'demographics.primaryLanguage'],
+        ['Race / ethnicity', persona.demographics.raceEthnicity, 'demographics.raceEthnicity'],
+      ],
+      { ...lockOpts, single: true }
+    )
   );
 
-  narrativeGroup.append(quoteEl, bioEl, scenarioEl);
-  identityEl.append(headerRow, ...[renderHeaderLocks(lockOpts)].filter(Boolean), narrativeGroup, demoList);
+  const body = document.createElement('div');
+  body.className = 'identity__body';
+  body.append(narrative, demographics);
+  identityEl.append(headerRow, body);
 
   // 2. Accessibility & Cognitive Load Card
   a11yEl.replaceChildren(
@@ -199,8 +206,8 @@ export function renderPersonaDossier(persona, { locks = {}, onToggleLock } = {})
         ['Vision', persona.accessibility.vision, 'accessibility.vision'],
         ['Hearing', persona.accessibility.hearing, 'accessibility.hearing'],
         ['Motor', persona.accessibility.motor, 'accessibility.motor'],
-        ['Cognitive Load', persona.accessibility.cognitiveLoad, 'accessibility.cognitiveLoad'],
-        ['Assistive Tech', persona.accessibility.assistiveTech, 'accessibility.assistiveTech'],
+        ['Cognitive load', persona.accessibility.cognitiveLoad, 'accessibility.cognitiveLoad'],
+        ['Assistive tech', persona.accessibility.assistiveTech, 'accessibility.assistiveTech'],
       ],
       lockOpts
     )
@@ -210,41 +217,55 @@ export function renderPersonaDossier(persona, { locks = {}, onToggleLock } = {})
   techEl.replaceChildren(
     renderKeyValueList(
       [
-        ['Tech Savviness', persona.ecosystem.techSavviness, 'ecosystem.techSavviness'],
-        ['Computer Type', deviceText(persona.ecosystem.computerType, persona.ecosystem.primaryDevice === PRIMARY_COMPUTER), 'ecosystem.computerType'],
-        ['Mobile Device', deviceText(persona.ecosystem.mobileDevice, persona.ecosystem.primaryDevice !== PRIMARY_COMPUTER), 'ecosystem.mobileDevice'],
+        ['Tech savviness', persona.ecosystem.techSavviness, 'ecosystem.techSavviness'],
+        ['Computer type', deviceText(persona.ecosystem.computerType, persona.ecosystem.primaryDevice === PRIMARY_COMPUTER), 'ecosystem.computerType'],
+        ['Mobile device', deviceText(persona.ecosystem.mobileDevice, persona.ecosystem.primaryDevice !== PRIMARY_COMPUTER), 'ecosystem.mobileDevice'],
         ['Connectivity', persona.ecosystem.connectivity, 'ecosystem.connectivity'],
-        ['Preferred Channel', persona.ecosystem.preferredChannel, 'ecosystem.preferredChannel'],
+        ['Preferred channel', persona.ecosystem.preferredChannel, 'ecosystem.preferredChannel'],
       ],
       lockOpts
     )
   );
 
-  // 4. Behavioral & Situational Context Card
+  // 4. Behavioral & Situational Context card, in three groups
+  const B = persona.behavioral;
+  const C = persona.context;
+  const groups = [
+    ['Goals and motivation', [
+      ['Job to be done', B.jtbd, 'behavioral.jtbd'],
+      ['Primary pain point', B.painPoint, 'behavioral.painPoint'],
+      ['Adoption trigger', B.adoptionTrigger, 'behavioral.adoptionTrigger'],
+      ['Onboarding patience', B.onboardingPatience, 'behavioral.onboardingPatience'],
+      ['Time pressure', C.timePressure, 'context.timePressure'],
+    ]],
+    ['Trust and decision style', [
+      ['Commitment caution', B.commitmentCaution, 'behavioral.commitmentCaution'],
+      ['Trust posture', B.trustPosture, 'behavioral.trustPosture'],
+      ['Comparison style', B.comparisonStyle, 'behavioral.comparisonStyle'],
+      ['Error recovery habit', B.errorRecovery, 'behavioral.errorRecovery'],
+      ['Notification tolerance', B.notificationTolerance, 'behavioral.notificationTolerance'],
+    ]],
+    ['Context and environment', [
+      ['Posture and hands', C.postureHands, 'context.postureHands'],
+      ['Lighting and glare', C.lightingGlare, 'context.lightingGlare'],
+      ['Household', C.household, 'context.household'],
+      ['Device privacy', C.devicePrivacy, 'context.devicePrivacy'],
+      ['Time bandwidth', C.bandwidth, 'context.bandwidth'],
+      ['Environment', C.environment, 'context.environment'],
+      ['Interruptions', C.interruptions, 'context.interruptions'],
+      ['Reading level', B.readingLevel, 'behavioral.readingLevel'],
+    ]],
+  ];
   behaviorEl.replaceChildren(
-    renderKeyValueList(
-      [
-        ['Job to Be Done', persona.behavioral.jtbd, 'behavioral.jtbd'],
-        ['Primary Pain Point', persona.behavioral.painPoint, 'behavioral.painPoint'],
-        ['Trust Posture', persona.behavioral.trustPosture, 'behavioral.trustPosture'],
-        ['Adoption Trigger', persona.behavioral.adoptionTrigger, 'behavioral.adoptionTrigger'],
-        ['Error Recovery Habit', persona.behavioral.errorRecovery, 'behavioral.errorRecovery'],
-        ['Onboarding Patience', persona.behavioral.onboardingPatience, 'behavioral.onboardingPatience'],
-        ['Commitment Caution', persona.behavioral.commitmentCaution, 'behavioral.commitmentCaution'],
-        ['Notification Tolerance', persona.behavioral.notificationTolerance, 'behavioral.notificationTolerance'],
-        ['Comparison Style', persona.behavioral.comparisonStyle, 'behavioral.comparisonStyle'],
-        ['Household', persona.context.household, 'context.household'],
-        ['Time Bandwidth', persona.context.bandwidth, 'context.bandwidth'],
-        ['Interruptions', persona.context.interruptions, 'context.interruptions'],
-        ['Posture & Hands', persona.context.postureHands, 'context.postureHands'],
-        ['Time Pressure', persona.context.timePressure, 'context.timePressure'],
-        ['Lighting & Glare', persona.context.lightingGlare, 'context.lightingGlare'],
-        ['Device Privacy', persona.context.devicePrivacy, 'context.devicePrivacy'],
-        ['Environment', persona.context.environment, 'context.environment'],
-        ['Reading Level', persona.behavioral.readingLevel, 'behavioral.readingLevel'],
-      ],
-      lockOpts
-    )
+    ...groups.map(([title, entries]) => {
+      const group = document.createElement('div');
+      group.className = 'behavior-group';
+      const h = document.createElement('h3');
+      h.className = 'group-title';
+      h.textContent = title;
+      group.append(h, renderKeyValueList(entries, lockOpts));
+      return group;
+    })
   );
 
   if (announcer) {

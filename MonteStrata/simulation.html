@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='%230f172a' stroke='url(%23g)' stroke-width='3'/%3E%3Cpath d='M12 14V50H52' fill='none' stroke='url(%23g)' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M15 47C22 47 26 20 33 20C40 20 44 47 51 47' fill='none' stroke='url(%23g)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cline x1='33' y1='17' x2='33' y2='47' stroke='%2338bdf8' stroke-width='2' stroke-dasharray='2.5 2.5'/%3E%3Cline x1='26' y1='29' x2='26' y2='47' stroke='%23818cf8' stroke-width='1.75' stroke-dasharray='2 2.5' opacity='0.8'/%3E%3Cline x1='40' y1='29' x2='40' y2='47' stroke='%23818cf8' stroke-width='1.75' stroke-dasharray='2 2.5' opacity='0.8'/%3E%3Ccircle cx='21' cy='35' r='2.2' fill='%2338bdf8'/%3E%3Ccircle cx='46' cy='27' r='2.2' fill='%2334d399'/%3E%3Ccircle cx='48' cy='36' r='2.2' fill='%23f59e0b'/%3E%3C/svg%3E">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MonteStrata - Monte Carlo Use-Case Lab</title>
+    <title>MonteStrata &mdash; Monte Carlo Use-Case Lab</title>
     <script>
       (function () {
         try {
@@ -17,6 +17,7 @@
             document.documentElement.setAttribute('data-theme', 'light');
           }
         } catch (e) {}
+          try { if (localStorage.getItem('ux_sidebar_collapsed') === '1') document.documentElement.setAttribute('data-sidebar', 'collapsed'); } catch (e) {}
       })();
     </script>
     <link rel="stylesheet" href="css/tokens.css" />
@@ -25,121 +26,118 @@
     <link rel="stylesheet" href="css/setup.css" />
   </head>
   <body>
-    <a class="skip-link" href="#sim-workspace">Skip to Monte Carlo simulation</a>
+    <a class="skip-link" href="#sim-workspace">Skip to simulation workspace</a>
 
-    <header class="topbar">
-      <div class="topbar__brand">
-        <h1>MonteStrata</h1>
-        <p class="topbar__subtitle">Stochastic UX Flow & Cohort Stress-Test Lab</p>
-      </div>
-
-      <nav class="topbar__nav" aria-label="Primary workspace views">
-        <a href="index.html" class="pill pill--nav">Persona Generator</a>
-        <a href="simulation.html" class="pill pill--nav" aria-current="page">Monte Carlo Lab</a>
-        <div class="topbar__controls settings">
-          <button id="settings-btn" type="button" class="btn btn--secondary btn--icon" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-          <div id="settings-panel" class="settings__panel" role="dialog" aria-labelledby="settings-title" hidden>
-            <h2 id="settings-title" class="settings__title">Settings</h2>
-            <fieldset class="settings__group">
-              <legend>Theme</legend>
-              <label class="settings__option"><input type="radio" name="theme" value="light"> Light</label>
-              <label class="settings__option"><input type="radio" name="theme" value="dark"> Dark</label>
-              <label class="settings__option"><input type="radio" name="theme" value="high-contrast"> High contrast</label>
-            </fieldset>
-          </div>
+    <div class="app">
+    <aside class="sidebar" aria-label="Application">
+      <div class="sidebar__head">
+        <div class="sidebar__brand">
+          <p class="sidebar__name">MonteStrata</p>
+          <p class="sidebar__tagline">Conditional UX persona and trait distribution engine</p>
         </div>
+        <button id="sidebar-toggle" type="button" class="sidebar__toggle" aria-expanded="true" aria-controls="sidebar-nav" aria-label="Collapse navigation" title="Collapse navigation">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path class="sidebar__chev" d="M16 9.5 13.5 12 16 14.5"/></svg>
+        </button>
+      </div>
+      <nav id="sidebar-nav" class="sidebar__nav" aria-label="Primary workspace views">
+        <a href="index.html" class="sidebar__link" title="Persona Generator"><svg class="sidebar__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8h4M17 12h4"/></svg><span class="sidebar__label">Persona Generator</span></a>
+        <a href="simulation.html" class="sidebar__link" title="Use Case Simulation" aria-current="page"><svg class="sidebar__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 5-7"/></svg><span class="sidebar__label">Use Case Simulation</span></a>
       </nav>
-    </header>
-
+      <div class="sidebar__foot settings">
+        <button id="settings-btn" type="button" class="sidebar__link" title="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings-panel"><svg class="sidebar__icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="sidebar__label">Settings</span></button>
+        <div id="settings-panel" class="settings__panel" role="dialog" aria-labelledby="settings-title" hidden>
+          <h2 id="settings-title" class="settings__title">Settings</h2>
+          <fieldset class="settings__group">
+            <legend>Theme</legend>
+            <label class="settings__option"><input type="radio" name="theme" value="light"> Light</label>
+            <label class="settings__option"><input type="radio" name="theme" value="dark"> Dark</label>
+            <label class="settings__option"><input type="radio" name="theme" value="high-contrast"> High contrast</label>
+          </fieldset>
+        </div>
+      </div>
+    </aside>
+    <div class="app__main">
     <main id="sim-workspace" class="lab" tabindex="-1">
       <!-- Screen 1: simulation setup -->
       <section id="screen-setup" class="setup" aria-labelledby="setup-heading">
-        <div class="simulation__header">
+        <div class="setup__head">
           <div>
-            <h2 id="setup-heading" tabindex="-1">Set up your simulation</h2>
-            <p class="note">Choose a use case, adjust it if you like, then decide who to test it on. Design fixes are tested after the run, in the Fix Impact tab.</p>
+            <h1 id="setup-heading" class="page-head__title" tabindex="-1">Use Case Simulation</h1>
+            <p class="note">Select a use case, configure its steps and cohort, then run the simulation. Evaluate design mitigations in the Fix Impact tab after results load.</p>
           </div>
-          <button id="back-to-results-btn" type="button" class="btn btn--secondary" hidden>Back to last results</button>
+          <button id="back-to-results-btn" type="button" class="btn btn--secondary" hidden>Return to results</button>
         </div>
 
-        <section class="card setup__section" aria-labelledby="setup-1-heading">
-          <div class="card__header"><h3 id="setup-1-heading"><span class="setup__num" aria-hidden="true">1</span>Choose a use case</h3></div>
+        <section class="setup__section" aria-labelledby="setup-1-heading">
+          <h2 id="setup-1-heading" class="setup__title"><span class="setup__num" aria-hidden="true">1</span>Select a use case</h2>
           <div id="scenario-cards" class="scenario-grid" role="radiogroup" aria-label="Use cases"></div>
         </section>
 
-        <section class="card setup__section" aria-labelledby="setup-2-heading">
-          <div class="card__header"><h3 id="setup-2-heading"><span class="setup__num" aria-hidden="true">2</span>Review and customize the flow</h3></div>
+        <section class="setup__section" aria-labelledby="setup-2-heading">
+          <h2 id="setup-2-heading" class="setup__title"><span class="setup__num" aria-hidden="true">2</span>Configure the flow</h2>
           <div id="scenario-builder" class="builder"></div>
         </section>
 
-        <section class="card setup__section" aria-labelledby="setup-3-heading">
-          <div class="card__header"><h3 id="setup-3-heading"><span class="setup__num" aria-hidden="true">3</span>Who to test</h3></div>
+        <section class="setup__section" aria-labelledby="setup-3-heading">
+          <h2 id="setup-3-heading" class="setup__title"><span class="setup__num" aria-hidden="true">3</span>Test conditions</h2>
+          <p class="note">Overrides apply across every step. Select &ldquo;Persona baseline&rdquo; to keep each persona&rsquo;s sampled condition.</p>
           <div class="setup__grid">
-            <label class="field" for="sim-mode">
-              <span>Simulation Mode</span>
+            <label class="field field--compact" for="override-connectivity">
+              <span>Connectivity</span>
+              <select id="override-connectivity">
+                <option value="inherit" selected>Persona baseline</option>
+                <option value="steady">Steady broadband</option>
+                <option value="fluctuating">Fluctuating connection</option>
+                <option value="throttled">Throttled cellular</option>
+                <option value="dead-zones">Spotty / dead zones</option>
+              </select>
+            </label>
+            <label class="field field--compact" for="override-time-pressure">
+              <span>Time pressure</span>
+              <select id="override-time-pressure">
+                <option value="inherit" selected>Persona baseline</option>
+                <option value="unrushed">Unhurried</option>
+                <option value="short-burst">Short burst (2&ndash;5 min)</option>
+                <option value="hard-clock">Strict deadline</option>
+              </select>
+            </label>
+            <label class="field field--compact" for="retry-attempts">
+              <span>Retry budget</span>
+              <select id="retry-attempts">
+                <option value="1">1 attempt (no retries)</option>
+                <option value="2">2 attempts per step</option>
+                <option value="3" selected>3 attempts per step</option>
+                <option value="4">4 attempts per step</option>
+                <option value="5">5 attempts per step</option>
+              </select>
+            </label>
+          </div>
+          <div class="setup__grid">
+            <label class="field field--compact" for="sim-mode">
+              <span>Cohort source</span>
               <select id="sim-mode">
-                <option value="standard" selected>Standard Simulation</option>
-                <option value="locks">Use Locked Attributes</option>
-                <option value="saved">Use Saved Personas</option>
+                <option value="standard" selected>Random cohort</option>
+                <option value="locks">Locked traits</option>
+                <option value="saved">Saved personas</option>
               </select>
             </label>
-            <label class="field" for="cohort-size-select">
-              <span>Cohort Size (N)</span>
+            <label class="field field--compact" for="cohort-size-select">
+              <span>Cohort size</span>
               <select id="cohort-size-select">
-                <option value="500">N = 500</option>
-                <option value="1000" selected>N = 1,000</option>
-                <option value="2500">N = 2,500</option>
-                <option value="5000">N = 5,000</option>
+                <option value="2500">2,500</option>
+                <option value="5000" selected>5,000</option>
+                <option value="7500">7,500</option>
+                <option value="10000">10,000</option>
               </select>
-            </label>
-            <label class="field" for="outlier-slider">
-              <span>Outlier (&lambda;): <strong id="outlier-value">1.0</strong></span>
-              <input id="outlier-slider" type="range" min="1" max="2.5" step="0.1" value="1.0" />
             </label>
           </div>
           <div id="sim-mode-detail" aria-live="polite"></div>
         </section>
 
-        <section class="card setup__section" aria-labelledby="setup-4-heading">
-          <div class="card__header"><h3 id="setup-4-heading"><span class="setup__num" aria-hidden="true">4</span>Test conditions</h3></div>
-          <p class="note">Conditions the flow is tested under. Leave on “Persona Default” to let each simulated person bring their own.</p>
-          <div class="setup__grid">
-            <label class="field" for="override-connectivity">
-              <span>Connectivity / Network</span>
-              <select id="override-connectivity">
-                <option value="inherit" selected>Persona Default</option>
-                <option value="steady">Steady broadband</option>
-                <option value="fluctuating">Fluctuating connection</option>
-                <option value="throttled">Throttled cellular</option>
-                <option value="dead-zones">Dead Zones / Spotty</option>
-              </select>
-            </label>
-            <label class="field" for="override-time-pressure">
-              <span>Time Pressure</span>
-              <select id="override-time-pressure">
-                <option value="inherit" selected>Persona Default</option>
-                <option value="unrushed">Unrushed</option>
-                <option value="short-burst">Short burst (2–5 min)</option>
-                <option value="hard-clock">Hard clock / Strict deadline</option>
-              </select>
-            </label>
-            <label class="field" for="retry-attempts">
-              <span>Retry Attempts</span>
-              <select id="retry-attempts">
-                <option value="1">1 (no retries)</option>
-                <option value="2">2</option>
-                <option value="3" selected>3 (default)</option>
-                <option value="4">4</option>
-                <option value="5">5</option>
-              </select>
-              <small>Tries a user gets on each step before they fail it.</small>
-            </label>
-          </div>
+        <section class="setup__section" aria-labelledby="setup-4-heading">
+          <h2 id="setup-4-heading" class="setup__title"><span class="setup__num" aria-hidden="true">4</span>Run summary</h2>
+          <div id="scenario-summary" class="summary"></div>
         </section>
-
-        <div class="setup__actions">
-          <button id="run-stress-btn" type="button" class="btn btn--primary">Run Simulation</button>
-        </div>
       </section>
 
       <!-- Screen 2: results -->
@@ -152,10 +150,10 @@
           <div class="results__actions">
             <details id="export-menu" class="export-menu">
               <summary class="btn btn--secondary">Export CSV</summary>
-              <div class="export-menu__panel" role="group" aria-label="Export this run as CSV">
-                <button type="button" class="export-menu__item" data-export="summary">Run summary<small>Setup, outcomes, time, errors, failure causes</small></button>
-                <button type="button" class="export-menu__item" data-export="steps">By step<small>First-try pass rate, drop-off and time per step</small></button>
-                <button type="button" class="export-menu__item" data-export="segments">By segment<small>Outcome split and drop-off for every segment</small></button>
+              <div class="export-menu__panel" role="group" aria-label="Export run data as CSV">
+                <button type="button" class="export-menu__item" data-export="summary">Run summary<small>Setup, outcomes, duration, errors, and causes</small></button>
+                <button type="button" class="export-menu__item" data-export="steps">By step<small>First-try pass, drop-off, and duration per step</small></button>
+                <button type="button" class="export-menu__item" data-export="segments">By segment<small>Outcome split and drop-off per segment</small></button>
                 <button type="button" class="export-menu__item" data-export="all">All three files</button>
               </div>
             </details>
@@ -163,7 +161,7 @@
             <button id="rerun-btn" type="button" class="btn btn--primary">Re-run</button>
           </div>
         </div>
-        <div class="card results">
+        <div class="inner-wrap results">
           <div id="result-tablist" class="tabs" role="tablist" aria-label="Result views">
             <button type="button" role="tab" id="tab-cohort" class="tabs__tab" aria-selected="true" aria-controls="panel-cohort">Cohort Stress-Test</button>
             <button type="button" role="tab" id="tab-process" class="tabs__tab" aria-selected="false" aria-controls="panel-process">Process Metrics</button>
@@ -184,20 +182,36 @@
 
           <footer class="sources">
             <p>
-              <strong>Data &amp; Calibration Sources:</strong> Baseline disability and functional prevalence weights are informed by
+              <strong>Calibration Sources:</strong> Baseline disability and functional prevalence weights draw on
               <a href="https://www.who.int/news-room/fact-sheets/detail/disability-and-health" target="_blank" rel="noopener noreferrer">WHO Global Disability &amp; Vision Estimates</a>,
               <a href="https://www.washingtongroup-disability.com/" target="_blank" rel="noopener noreferrer">Washington Group Short Set (WG-SS)</a>, and
               <a href="https://www.cdc.gov/ncbddd/disabilityandhealth/infographic-disability-impacts-all.html" target="_blank" rel="noopener noreferrer">CDC / U.S. Census ACS</a> benchmarks, paired with
-              <a href="https://webaim.org/projects/screenreadersurvey10/" target="_blank" rel="noopener noreferrer">WebAIM</a> assistive tech patterns.
+              <a href="https://webaim.org/projects/screenreadersurvey10/" target="_blank" rel="noopener noreferrer">WebAIM</a> assistive-technology patterns.
             </p>
-            <br>
             <p>
-              <strong>Distribution Logic:</strong> Demographic weights use heuristic conditional sampling. Values are intended for realistic UX stress-testing and edge-case discovery, not statistical population forecasting.
+              <strong>Sampling Note:</strong> Demographic weights use heuristic conditional sampling for UX stress-testing and edge-case discovery, not statistical population forecasting.
             </p>
           </footer>
         </div>
       </section>
     </main>
+    <nav id="setup-actions" class="persona-gen" aria-label="Simulation controls">
+      <div class="persona-gen__row">
+        <div class="persona-gen__controls">
+          <div class="variation">
+            <label class="variation__label" for="outlier-slider">Variation <span>(outlier &lambda; = <strong id="outlier-value">1.0</strong>)</span></label>
+            <div class="variation__slider">
+              <span>Typical</span>
+              <input id="outlier-slider" type="range" min="1" max="2.5" step="0.1" value="1.0" title="Increase to weight rarer trait combinations more heavily" />
+              <span>Rare</span>
+            </div>
+          </div>
+          <button id="run-stress-btn" type="button" class="btn btn--primary"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 4l13 8-13 8z"/></svg>Run Simulation</button>
+        </div>
+      </div>
+    </nav>
+    </div>
+    </div>
 
     <div id="status-announcer" class="u-sr-only" aria-live="polite"></div>
     <script type="module" src="js/simulationMain.js"></script>

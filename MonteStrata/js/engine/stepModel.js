@@ -30,28 +30,35 @@ export function stepPenalties(step, index, persona, profile, overrides = {}, pre
   const tag = formatStepTag(step, index);
   const readingLevel = persona.behavioral?.readingLevel || '';
   const language = persona.demographics?.primaryLanguage || '';
+  // Copy readability: a Fix Lab override wins; otherwise each step's own setting applies
+  const copy = overrides.readingLevel && overrides.readingLevel !== 'inherit'
+    ? overrides.readingLevel
+    : step.readability === 'plain' ? 'plain' : step.readability === 'advanced' ? 'dense' : 'standard';
   const effComplexity =
-    overrides.readingLevel === 'plain' ? Math.max(1, step.complexityScore - 2)
-      : overrides.readingLevel === 'dense' ? step.complexityScore + 1
+    copy === 'plain' ? Math.max(1, step.complexityScore - 2)
+      : copy === 'dense' ? step.complexityScore + 1
         : step.complexityScore;
 
   const contrast = step.minContrastRatio ?? 4.5;
   const tap = step.minTapTargetPx ?? 44;
   const contrastDef = Math.min(1.5, Math.max(0, (4.5 - contrast) / 1.0)); // 3.5:1 => 1.0
   const tapDef = Math.min(1.5, Math.max(0, (44 - tap) / 8)); // 36px => 1.0
+  const textPx = step.textSizePx ?? 14;
+  const textDef = Math.min(1.5, Math.max(0, (14 - textPx) / 3)); // 11px => 1.0
 
   const items = [];
   const add = (pts, text) => { if (pts > 0) items.push({ pts, text, reason: `${tag} — ${text}` }); };
 
   if (flags.prefersPlainOrSkim && effComplexity >= 4) add(1, `Dense copy exceeds ${lc(readingLevel)} preference`);
   if (flags.vision) add(2 * contrastDef, `Contrast below 4.5:1 (min ${contrast}:1) for vision/zoom user`);
+  if (flags.vision) add(1.5 * textDef, `Text smaller than 14px (${textPx}px) for vision/zoom user`);
   if (flags.motor) add(2 * tapDef, `Tap targets under 44px (${tap}px) for motor/keyboard user`);
   if (flags.nonEnglish && step.complexityScore >= 4) add(1, `Non-English locale (${language}) & label clarity risk`);
   if (flags.cognitive && step.complexityScore >= 3 && flags.cautiousTech) add(2, 'High complexity + cautious tech under distraction');
   else if (flags.cognitive && (step.complexityScore >= 3 || step.requiresMemoryRecall)) add(1, 'Cognitive or recall load on step');
   if (ctx.glare) add(contrastDef, 'Outdoor glare washes out contrast');
   if (ctx.oneHandedOrMoving) add(tapDef, 'One-handed/moving posture with small tap targets');
-  if (ctx.interrupted && step.penalizesInterruptions) add(1, 'Frequent interruptions during step');
+  if (ctx.interrupted && step.penalizesInterruptions && !step.autosave) add(1, 'Frequent interruptions during step');
   if (ctx.hardClock && step.complexityScore >= 3) add(1, 'Hard time deadline on complex step');
   if (step.isHighStakes && (flags.tripleChecks || flags.rushes)) add(1, 'High-stakes step conflicts with commitment caution habit');
   if (step.hasHardTimeout && (ctx.interrupted || flags.cautiousTech || flags.motor)) add(0.5 / (step.timeoutMult || 1), 'Hard session timeout pressure during step');
@@ -100,7 +107,7 @@ export function runPersona({ persona, profile, steps, scenario, overrides, seed,
   const stepReasons = Array.from({ length: m }, () => []); // active rules per step
   const failCauses = []; // sampled cause per failed attempt
   const flowReasons = [];
-  if (connected && ctx.netDropP > 0) flowReasons.push(FLOW_SPOTTY);
+  if (connected && ctx.netDropP > 0 && steps.some((x) => !x.autosave)) flowReasons.push(FLOW_SPOTTY);
   if (ctx.shortBurst && totalBase > 180) flowReasons.push(FLOW_BURST);
 
   for (let s = 0; s < m; s++) {
@@ -126,11 +133,11 @@ export function runPersona({ persona, profile, steps, scenario, overrides, seed,
       attempts[s]++;
       const z = randn(rng), uInt = rng(), uNet = rng(), uSucc = rng(), uAb = rng(), uCause = rng();
       let attemptTime = (st.estimatedSeconds || 30) * Math.exp(0.25 * z) * timeMult;
-      if (ctx.interrupted && st.penalizesInterruptions && uInt < 0.5) attemptTime += 20 + 30 * uInt;
+      if (ctx.interrupted && st.penalizesInterruptions && !st.autosave && uInt < 0.5) attemptTime += 20 + 30 * uInt;
       time += attemptTime; stepTime[s] += attemptTime;
 
       let cause = null;
-      if (connected && uNet < ctx.netDropP) { cause = FLOW_SPOTTY; frustration += 0.2; }
+      if (connected && !st.autosave && uNet < ctx.netDropP) { cause = FLOW_SPOTTY; frustration += 0.2; }
       else if (st.hasHardTimeout && attemptTime > (st.estimatedSeconds || 30) * TIMEOUT_SLACK * (st.timeoutMult || 1)) cause = 'Hard session timeout pressure during step';
       else if (uSucc >= pSucc) {
         const weights = pen.items.map((i) => i.pts * LOGIT_PER_POINT);

@@ -54,10 +54,36 @@ const ENVIRONMENT_PHRASES = {
   'Outdoors / bright glare': 'an outdoor setting with bright screen glare'
 };
 
+const POSTURE_PHRASES = {
+  'One-handed': 'one-handed grip',
+  'Two-handed': 'two-handed control',
+  'Seated / desk': 'a seated desk setup',
+  'Standing / mobile': 'a standing, on-the-move stance'
+};
+
+const TIME_PRESSURE_PHRASES = {
+  'High / urgent': 'under tight time pressure',
+  'Moderate': 'with moderate time constraints',
+  'Low / unhurried': 'with plenty of time to spare'
+};
+
+const INTERRUPTION_PHRASES = {
+  'Frequent': 'frequent interruptions',
+  'Occasional': 'occasional distractions',
+  'Rare / none': 'minimal interruptions'
+};
+
 function preserveAcronymsLowercase(text = '') {
   return text
     .toLowerCase()
-    .replace(/\b(adhd|rsi|cvd|5g|4g|lte|os|ui|nvda|voiceover)\b/g, (m) => m.toUpperCase());
+    .replace(/\b(adhd|rsi|cvd|5g|4g|lte|os|ui|nvda|voiceover|sms)\b/g, (m) => m.toUpperCase());
+}
+
+function formatClause(value, map, fallbackPrefix = '') {
+  if (!value) return '';
+  if (map[value]) return map[value];
+  const cleaned = preserveAcronymsLowercase(value);
+  return fallbackPrefix ? `${fallbackPrefix} ${cleaned}` : cleaned;
 }
 
 export function generateName(rng = Math.random) {
@@ -71,17 +97,57 @@ export function buildNarrative(persona, rng = Math.random) {
   const quotePool = QUOTES_BY_TECH[ecosystem.techSavviness] || QUOTES_BY_TECH['Everyday Functional'];
   const quote = quotePool[Math.floor(rng() * quotePool.length)];
 
-  const envPhrase = ENVIRONMENT_PHRASES[context.environment] || `a ${context.environment.toLowerCase()}`;
-  const priorityPhrase = preserveAcronymsLowercase(demographics.priorities[0]);
+  const envPhrase = formatClause(context.environment, ENVIRONMENT_PHRASES, 'a');
+  const posturePhrase = formatClause(context.postureHands, POSTURE_PHRASES);
+  const pressurePhrase = formatClause(context.timePressure, TIME_PRESSURE_PHRASES);
+  const interruptionPhrase = formatClause(context.interruptions, INTERRUPTION_PHRASES);
+
+  const priorityPhrase = preserveAcronymsLowercase(demographics.priorities?.[0] ?? demographics.primaryPriority ?? '');
   const hardwarePhrase = primaryDevicePhrase(persona);
-  const bandwidthPhrase = preserveAcronymsLowercase(context.bandwidth);
-  const jtbdPhrase = preserveAcronymsLowercase(behavioral.jtbd);
-  const cognitivePhrase = preserveAcronymsLowercase(accessibility.cognitiveLoad);
-  const painPhrase = preserveAcronymsLowercase(behavioral.painPoints[0]);
+  const bandwidthPhrase = preserveAcronymsLowercase(context.bandwidth ?? '');
+  const jtbdPhrase = preserveAcronymsLowercase(behavioral.jtbd ?? '');
+  const cognitivePhrase = preserveAcronymsLowercase(accessibility.cognitiveLoad ?? '');
+  const painPhrase = preserveAcronymsLowercase(behavioral.painPoints?.[0] ?? behavioral.painPoint ?? '');
 
-  const bio = `${demographics.fullName} (${demographics.age}) is a ${demographics.occupation.toLowerCase()} in ${demographics.nationality} focused on ${priorityPhrase}. They typically connect from ${envPhrase} using ${hardwarePhrase}.`;
+  const trustPhrase = preserveAcronymsLowercase(behavioral.trustPosture ?? '');
+  const errorPhrase = preserveAcronymsLowercase(behavioral.errorRecovery ?? '');
+  const cautionPhrase = preserveAcronymsLowercase(behavioral.commitmentCaution ?? '');
+  const channelPhrase = preserveAcronymsLowercase(ecosystem.preferredChannel ?? '');
 
-  const dayInTheLife = `During ${bandwidthPhrase}, ${demographics.fullName} opens the interface to ${jtbdPhrase}. Because they navigate with ${cognitivePhrase}, ${painPhrase} quickly creates friction.`;
+  const postureSegment = posturePhrase ? ` with a ${posturePhrase}` : '';
+  const privacySegment = context.devicePrivacy
+    ? ` and ${preserveAcronymsLowercase(context.devicePrivacy)} screen privacy`
+    : '';
+  const channelSegment = channelPhrase
+    ? ` They tend to follow up via ${channelPhrase}.`
+    : '';
+
+  const bio = [
+    `${demographics.fullName} (${demographics.age}) is a ${demographics.occupation.toLowerCase()} in ${demographics.nationality} focused on ${priorityPhrase}.`,
+    `They typically connect from ${envPhrase} on ${hardwarePhrase}${postureSegment}${privacySegment}.${channelSegment}`
+  ].join(' ');
+
+  const pressureSegment = pressurePhrase ? ` ${pressurePhrase}` : '';
+  const interruptionSegment = interruptionPhrase ? `, amid ${interruptionPhrase}` : '';
+  const glareSegment =
+    context.lightingGlare && context.lightingGlare !== 'None'
+      ? ` Screen glare is ${preserveAcronymsLowercase(context.lightingGlare)}.`
+      : '';
+
+  const behaviorBits = [
+    trustPhrase ? `${trustPhrase} trust` : '',
+    cautionPhrase ? `${cautionPhrase} before committing` : '',
+    errorPhrase ? `${errorPhrase} after errors` : ''
+  ].filter(Boolean);
+
+  const behaviorSegment = behaviorBits.length
+    ? ` Behaviorally, they lean on ${behaviorBits.join(', ')}.`
+    : '';
+
+  const dayInTheLife = [
+    `During ${bandwidthPhrase}${pressureSegment}, ${demographics.fullName} opens the interface to ${jtbdPhrase}${interruptionSegment}.`,
+    `Because they navigate with ${cognitivePhrase}, ${painPhrase} quickly creates friction.${glareSegment}${behaviorSegment}`
+  ].join(' ');
 
   return {
     quote,

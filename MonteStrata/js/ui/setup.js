@@ -1,15 +1,17 @@
 // js/ui/setup.js
-// Setup screen: pick a preset or a saved custom scenario (or start from scratch), tweak every step
-// parameter in the builder, and read the cohort/test-condition controls.
+// Setup screen: pick a preset or a saved custom scenario (or start from scratch), tune every step in the
+// step table (conditions open per step), read the run-wide testing parameters and the scenario summary.
 import { SCENARIO_PRESETS } from '../data/scenarios.js';
-import { INPUT_MODALITIES, RESPONSIVE_OPTIONS, COMPLEXITY_LEVELS, blankScenario, blankStep, cloneScenario, sanitizeScenario, loadCustomScenarios, saveCustomScenarios } from '../data/customScenarios.js';
+import { COMPLEXITY_LEVELS, READABILITY_LEVELS, DEFAULT_TEXT_PX, blankScenario, blankStep, cloneScenario, sanitizeScenario, loadCustomScenarios, saveCustomScenarios } from '../data/customScenarios.js';
+import { scenarioModeLabel } from '../engine/responsive.js';
 import { h } from './dom.js';
 
 const state = {
   customs: loadCustomScenarios(),
   selectedId: null, // id of the card that is selected
   draft: null,      // the editable working copy
-  dirty: false
+  dirty: false,
+  openStep: null    // id of the step whose Conditions panel is open
 };
 
 const $ = (id) => document.getElementById(id);
@@ -18,16 +20,51 @@ const findSource = (id) => presets().find((p) => p.id === id) || state.customs.f
 const isSavedCustom = (id) => state.customs.some((c) => c.id === id);
 const isPreset = (id) => presets().some((p) => p.id === id);
 const totalSeconds = (s) => (s.steps || []).reduce((a, st) => a + (Number(st.estimatedSeconds) || 0), 0);
+const num = (v, d) => { const n = Number.parseFloat(v); return Number.isFinite(n) ? n : d; };
+const ensureIds = (s) => { s.steps.forEach((st, i) => { if (!st.id) st.id = `step-${Date.now().toString(36)}-${i}`; }); return s; };
+
+// What each condition toggle means (shown in the info tooltip next to it)
+const TOGGLES = [
+  { key: 'requiresMemoryRecall', label: 'Requires memory', tag: 'Requires memory', tip: 'Forces personas to recall details from an earlier screen—like a code, address, or promo—raising drop-off under high cognitive load or interruptions.'},
+  { key: 'isHighStakes', label: 'High stakes', tag: 'High stakes', tip: 'Models irreversible steps like payments or final submissions. Errors carry heavier penalties, and cautious or low-trust personas stall longer.'},
+  { key: 'penalizesInterruptions', label: 'Interruption sensitive', tag: 'Interruption sensitive', tip: 'Wipes current step progress on calls, alerts, or app switches, heavily penalizing distracted or mobile-errand cohorts.'},
+  { key: 'hasHardTimeout', label: 'Hard timeout', tag: 'Hard timeout', tip: 'Adds a strict session or code countdown. Slower readers, assistive-tech users, and high-friction runs risk expiring mid-step.'},
+  { key: 'autosave', label: 'Autosave & offline resilience', tag: 'Autosave', tip: 'Persists field progress continuously so brief signal drops or context switches do not force a restart on this step.'}
+];
+
+// Short names for the step table's narrow columns
+const TABLE_INPUTS = [['standard', 'Standard'], ['text-entry', 'Text entry'], ['precision-pointer', 'Precision pointer']];
+const TABLE_RESPONSIVE = [['responsive', 'Fully responsive'], ['desktop', 'Desktop only'], ['mobile', 'Mobile only']];
+
+const ICON = {
+  check: () => svg('0 0 24 24', 12, '<path d="M5 12l5 5 9-10"/>', { 'stroke-width': 3 }),
+  info: () => svg('0 0 24 24', 18, '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', { 'stroke-width': 2 }),
+  chevron: () => svg('0 0 24 24', 16, '<path class="link-btn__chev" d="M6 9l6 6 6-6"/>', { 'stroke-width': 2.5 }),
+  dots: () => { const s = svg('0 0 24 24', 20, '<circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>', {}); s.setAttribute('fill', 'currentColor'); s.setAttribute('stroke', 'none'); return s; }
+};
+function svg(viewBox, size, inner, attrs) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = document.createElementNS(NS, 'svg');
+  el.setAttribute('viewBox', viewBox); el.setAttribute('width', size); el.setAttribute('height', size);
+  el.setAttribute('fill', 'none'); el.setAttribute('stroke', 'currentColor');
+  el.setAttribute('stroke-linecap', 'round'); el.setAttribute('stroke-linejoin', 'round');
+  el.setAttribute('aria-hidden', 'true'); el.setAttribute('focusable', 'false');
+  Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+  el.innerHTML = inner;
+  return el;
+}
 
 // ---------------------------------------------------------------- scenario cards
 function selectScenario(id) {
   const src = id === '__new__' ? blankScenario() : findSource(id);
   if (!src) return;
   state.selectedId = id === '__new__' ? src.id : id;
-  state.draft = cloneScenario(src);
+  state.draft = ensureIds(cloneScenario(src));
   state.dirty = id === '__new__';
+  state.openStep = null;
   renderCards();
   renderBuilder();
+  renderSummary();
 }
 
 function card(s, { custom = false } = {}) {
@@ -53,58 +90,151 @@ function renderCards() {
   box.replaceChildren(...kids);
 }
 
-// ---------------------------------------------------------------- builder
-function numberField(label, value, min, max, step, onInput, hint) {
-  const input = h('input', { type: 'number', value, min, max, step, oninput: (e) => onInput(e.target.value) });
-  return h('label', { class: 'field field--compact' }, h('span', {}, label), input, hint ? h('small', {}, hint) : null);
+// ---------------------------------------------------------------- step rows
+const DEFAULTS = { minContrastRatio: 4.5, minTapTargetPx: 44, textSizePx: DEFAULT_TEXT_PX };
+const val = (st, k) => (st[k] === undefined || st[k] === '' ? DEFAULTS[k] : Number(st[k]));
+const activeTags = (st) => TOGGLES.filter((t) => st[t.key]);
+const isCustom = (st) => activeTags(st).length > 0 || val(st, 'minContrastRatio') !== DEFAULTS.minContrastRatio || val(st, 'minTapTargetPx') !== DEFAULTS.minTapTargetPx || val(st, 'textSizePx') !== DEFAULTS.textSizePx;
+
+function captionParts(st) {
+  const tags = activeTags(st);
+  const contrast = val(st, 'minContrastRatio'), tap = val(st, 'minTapTargetPx'), text = val(st, 'textSizePx');
+  const secs = `${Math.round(num(st.estimatedSeconds, 30))}s`;
+  if (!isCustom(st)) return { tags, text: `Default conditions · Contrast ${contrast}:1 · Tap ${tap}px · ${secs}` };
+  const bits = [];
+  if (contrast !== DEFAULTS.minContrastRatio) bits.push(`Contrast ${contrast}:1`);
+  if (tap !== DEFAULTS.minTapTargetPx) bits.push(`Tap ${tap}px`);
+  if (text !== DEFAULTS.textSizePx) bits.push(`Text ${text}px`);
+  bits.push(secs);
+  return { tags, text: bits.join(' · ') };
 }
 
-function checkField(label, checked, onChange) {
-  return h('label', { class: 'check check--inline' }, h('input', { type: 'checkbox', checked, onchange: (e) => onChange(e.target.checked) }), h('span', {}, label));
+function selectField(label, id, options, current, onChange) {
+  return h('label', { class: 'field field--compact step__field' },
+    h('span', { class: 'step__flabel' }, label),
+    h('select', { id, onchange: (e) => onChange(e.target.value) }, options.map(([v, l]) => h('option', { value: v, selected: String(v) === String(current) }, l))));
 }
 
-function stepEditor(step, i, total) {
-  const set = (k, v) => { step[k] = v; markDirty(); };
-  return h('fieldset', { class: 'step-editor' },
-    h('legend', {}, `Step ${i + 1}`),
-    h('div', { class: 'builder__grid' },
-      h('label', { class: 'field field--compact builder__wide' }, h('span', {}, 'Step name'),
-        h('input', { type: 'text', value: String(step.label || '').replace(/^\s*\d+\.\s*/, ''), maxLength: 60, oninput: (e) => set('label', e.target.value) })),
-      h('label', { class: 'field field--compact' }, h('span', {}, 'Input type'),
-        h('select', { onchange: (e) => set('inputModality', e.target.value) }, INPUT_MODALITIES.map(([v, l]) => h('option', { value: v, selected: v === step.inputModality }, l)))),
-      h('label', { class: 'field field--compact' }, h('span', {}, 'Responsive design'),
-        h('select', { onchange: (e) => set('responsive', e.target.value) }, RESPONSIVE_OPTIONS.map(([v, l]) => h('option', { value: v, selected: v === (step.responsive || 'responsive') }, l)))),
-      h('label', { class: 'field field--compact' }, h('span', {}, 'Complexity'),
-        h('select', { onchange: (e) => set('complexityScore', Number(e.target.value)) }, COMPLEXITY_LEVELS.map(([v, l]) => h('option', { value: v, selected: v === step.complexityScore }, l)))),
-      numberField('Time (seconds)', step.estimatedSeconds, 1, 900, 1, (v) => set('estimatedSeconds', v), 'Typical time to complete'),
-      numberField('Text contrast (:1)', step.minContrastRatio, 1, 21, 0.1, (v) => set('minContrastRatio', v), 'WCAG AA needs 4.5'),
-      numberField('Tap target (px)', step.minTapTargetPx, 16, 96, 1, (v) => set('minTapTargetPx', v), 'WCAG / Apple HIG: 44')),
-    h('div', { class: 'builder__checks' },
-      checkField('Needs memory recall', step.requiresMemoryRecall, (v) => set('requiresMemoryRecall', v)),
-      checkField('Hurt by interruptions', step.penalizesInterruptions, (v) => set('penalizesInterruptions', v)),
-      checkField('High stakes (payment, commit)', step.isHighStakes, (v) => set('isHighStakes', v)),
-      checkField('Hard timeout', step.hasHardTimeout, (v) => set('hasHardTimeout', v))),
-    h('div', { class: 'builder__step-actions' },
-      h('button', { type: 'button', class: 'btn btn--secondary', disabled: i === 0, 'aria-label': `Move step ${i + 1} up`, onclick: () => moveStep(i, -1) }, '↑ Up'),
-      h('button', { type: 'button', class: 'btn btn--secondary', disabled: i === total - 1, 'aria-label': `Move step ${i + 1} down`, onclick: () => moveStep(i, 1) }, '↓ Down'),
-      h('button', { type: 'button', class: 'btn btn--secondary', disabled: total <= 1, 'aria-label': `Remove step ${i + 1}`, onclick: () => removeStep(i) }, 'Remove')));
+function unitField(label, value, min, max, step, unit, onInput) {
+  return h('label', { class: 'field field--compact' },
+    h('span', {}, label),
+    h('span', { class: 'unit-field' },
+      h('input', { type: 'number', value, min, max, step, oninput: (e) => onInput(e.target.value) }),
+      h('span', { class: 'unit-field__unit', 'aria-hidden': 'true' }, unit)));
+}
+
+let tipSeq = 0;
+function toggle(step, def, onChange) {
+  const id = `tip-${++tipSeq}`;
+  return h('div', { class: 'toggle' },
+    h('label', { class: 'toggle__label' },
+      h('input', { type: 'checkbox', checked: Boolean(step[def.key]), onchange: (e) => onChange(def.key, e.target.checked) }),
+      h('span', {}, def.label)),
+    h('button', { type: 'button', class: 'toggle__info', 'aria-label': `About ${def.label}`, 'aria-describedby': id }, ICON.info()),
+    h('span', { id, role: 'tooltip', class: 'toggle__tip' }, def.tip));
+}
+
+function stepRow(step, i, total) {
+  const open = state.openStep === step.id;
+  const set = (k, v) => { step[k] = v; refreshCaption(); markDirty(); };
+  const setNum = (k, v) => { step[k] = v === '' ? '' : Number(v); refreshCaption(); markDirty(); };
+  const n = i + 1;
+
+  const caption = h('div', { class: 'step__caption' });
+  const panelId = `step-panel-${step.id}`;
+  const toggleBtn = h('button', { type: 'button', class: 'link-btn', 'aria-expanded': String(open), 'aria-controls': panelId, 'aria-label': `Step ${n} conditions`, onclick: () => { state.openStep = state.openStep === step.id ? null : step.id; renderSteps(); } }, 'Conditions', ICON.chevron());
+
+  function refreshCaption() {
+    const { tags, text } = captionParts(step);
+    const kids = tags.map((t) => h('span', { class: 'tag' }, ICON.check(), t.tag));
+    if (tags.length) kids.push(h('span', { 'aria-hidden': 'true' }, '·'));
+    kids.push(h('span', {}, text));
+    caption.replaceChildren(h('div', { class: 'step__summary' }, ...kids.filter((k) => k !== toggleBtn)), toggleBtn);
+  }
+  refreshCaption();
+
+  const panel = h('div', { id: panelId, class: 'step__panel', hidden: !open },
+    h('div', { class: 'step__panel-head' },
+      h('h4', {}, `Step ${n} Conditions`),
+      h('button', { type: 'button', class: 'link-btn', onclick: () => copyToAll(step) }, 'Copy to all steps')),
+    h('div', { class: 'step__panel-grid' },
+      unitField('Contrast ratio', val(step, 'minContrastRatio'), 1, 21, 0.1, ':1', (v) => setNum('minContrastRatio', v)),
+      unitField('Text size', val(step, 'textSizePx'), 8, 32, 1, 'px', (v) => setNum('textSizePx', v)),
+      unitField('Tap target', val(step, 'minTapTargetPx'), 16, 96, 1, 'px', (v) => setNum('minTapTargetPx', v)),
+      unitField('Typical time', num(step.estimatedSeconds, 30), 1, 900, 1, 's', (v) => setNum('estimatedSeconds', v))),
+    h('div', { class: 'step__toggles' }, TOGGLES.map((def) => toggle(step, def, (k, v) => { step[k] = v; refreshCaption(); markDirty(); }))));
+
+  const menu = rowMenu(i, total);
+
+  return h('div', { class: 'step', dataset: { open: String(open) } },
+    h('div', { class: 'step__row' },
+      h('span', { class: 'step__num', 'aria-hidden': 'true' }, String(n)),
+      h('input', { type: 'text', class: 'step__name', 'aria-label': `Step ${n} name`, value: String(step.label || '').replace(/^\s*\d+\.\s*/, ''), maxLength: 60, oninput: (e) => { step.label = e.target.value; markDirty(); } }),
+      h('div', { class: 'step__fields' },
+        selectField('Input type', `s${n}-input`, TABLE_INPUTS, step.inputModality, (v) => set('inputModality', v)),
+        selectField('Responsive design', `s${n}-resp`, TABLE_RESPONSIVE, step.responsive || 'responsive', (v) => set('responsive', v)),
+        selectField('Complexity', `s${n}-cx`, COMPLEXITY_LEVELS, step.complexityScore, (v) => set('complexityScore', Number(v))),
+        selectField('Readability', `s${n}-read`, READABILITY_LEVELS, step.readability || 'standard', (v) => set('readability', v))),
+      menu),
+    caption,
+    panel);
+
+  function rowMenu(idx, count) {
+    const item = (label, fn, disabled = false) => h('button', { type: 'button', role: 'menuitem', class: 'row-menu__item', disabled, onclick: () => { closeMenus(); fn(); } }, label);
+    return h('details', { class: 'row-menu' },
+      h('summary', { class: 'row-menu__btn', 'aria-label': `Step ${n} actions`, title: 'Step actions' }, ICON.dots()),
+      h('div', { class: 'row-menu__panel', role: 'menu' },
+        item('Move up', () => moveStep(idx, -1), idx === 0),
+        item('Move down', () => moveStep(idx, 1), idx === count - 1),
+        item('Duplicate step', () => duplicateStep(idx)),
+        item('Delete step', () => removeStep(idx), count <= 1)));
+  }
+}
+
+function closeMenus() { document.querySelectorAll('.row-menu[open]').forEach((d) => d.removeAttribute('open')); }
+
+function copyToAll(src) {
+  const keys = ['minContrastRatio', 'textSizePx', 'minTapTargetPx', 'estimatedSeconds', ...TOGGLES.map((t) => t.key)];
+  state.draft.steps.forEach((st) => { if (st !== src) keys.forEach((k) => { st[k] = src[k]; }); });
+  markDirty();
+  renderSteps();
+  const note = $('status-announcer'); if (note) note.textContent = 'Conditions copied to all steps.';
+}
+
+function renderSteps() {
+  const box = $('builder-steps');
+  if (!box || !state.draft) return;
+  const steps = state.draft.steps;
+  box.replaceChildren(
+    h('div', { class: 'steps__head', 'aria-hidden': 'true' }, h('span', {}, 'Step'), h('span', {}, 'Name'), h('span', {}, 'Input type'), h('span', {}, 'Responsive design'), h('span', {}, 'Complexity'), h('span', {}, 'Readability'), h('span', {})),
+    ...steps.map((s, i) => stepRow(s, i, steps.length)),
+    h('div', { class: 'steps__foot' },
+      h('button', { type: 'button', class: 'link-btn', onclick: () => { const st = blankStep(`Step ${steps.length + 1}`); steps.push(st); state.openStep = null; markDirty(); renderSteps(); } }, '+ Add a step')));
+  renderSummary();
 }
 
 function markDirty() {
   state.dirty = true;
   const status = $('builder-status');
   if (status) status.textContent = statusText();
+  renderSummary();
 }
 
 function statusText() {
   const src = findSource(state.selectedId);
-  if (isPreset(state.selectedId)) return state.dirty ? `Based on the “${src.name}” preset · edited (changes apply to this run only unless you save them)` : 'Preset · you can edit any value below';
+  if (isPreset(state.selectedId)) return state.dirty ? `Based on the “${src.name}” preset · edited (changes apply to this run only unless you save them)` : 'Preset · every value is editable';
   if (isSavedCustom(state.selectedId)) return state.dirty ? 'Saved scenario · unsaved edits' : 'Saved scenario';
   return 'New custom scenario · not saved yet';
 }
 
-function moveStep(i, dir) { const s = state.draft.steps, j = i + dir; if (j < 0 || j >= s.length) return; [s[i], s[j]] = [s[j], s[i]]; markDirty(); renderBuilder(); }
-function removeStep(i) { if (state.draft.steps.length > 1) { state.draft.steps.splice(i, 1); markDirty(); renderBuilder(); } }
+function moveStep(i, dir) { const s = state.draft.steps, j = i + dir; if (j < 0 || j >= s.length) return; [s[i], s[j]] = [s[j], s[i]]; markDirty(); renderSteps(); }
+function removeStep(i) { if (state.draft.steps.length > 1) { const [gone] = state.draft.steps.splice(i, 1); if (state.openStep === gone.id) state.openStep = null; markDirty(); renderSteps(); } }
+function duplicateStep(i) {
+  const src = state.draft.steps[i];
+  const copy = { ...src, id: `step-${Date.now().toString(36)}-${i}`, label: `${String(src.label || '').replace(/^\s*\d+\.\s*/, '')} (copy)` };
+  state.draft.steps.splice(i + 1, 0, copy);
+  state.openStep = copy.id; markDirty(); renderSteps();
+}
 
 function saveDraft() {
   const clean = sanitizeScenario(state.draft);
@@ -112,8 +242,8 @@ function saveDraft() {
   const idx = state.customs.findIndex((c) => c.id === clean.id);
   if (idx >= 0) state.customs[idx] = clean; else state.customs.push(clean);
   saveCustomScenarios(state.customs);
-  state.selectedId = clean.id; state.draft = cloneScenario(clean); state.dirty = false;
-  renderCards(); renderBuilder();
+  state.selectedId = clean.id; state.draft = ensureIds(cloneScenario(clean)); state.dirty = false; state.openStep = null;
+  renderCards(); renderBuilder(); renderSummary();
   $('builder-status').textContent = 'Saved. It will appear in the scenario list next time too.';
 }
 
@@ -129,33 +259,78 @@ function renderBuilder() {
   const d = state.draft, saved = isSavedCustom(state.selectedId), preset = isPreset(state.selectedId);
   box.replaceChildren(
     h('div', { class: 'builder__head' },
-      h('div', {}, h('h3', {}, 'Customize the flow'), h('p', { id: 'builder-status', class: 'note', role: 'status' }, statusText())),
+      h('div', {},
+        h('p', { class: 'note' }, 'Open a step’s Conditions to tune it. Steps can differ completely.'),
+        h('p', { id: 'builder-status', class: 'builder__status', role: 'status' }, statusText())),
       h('div', { class: 'builder__head-actions' },
         (preset || saved) && state.dirty ? h('button', { type: 'button', class: 'btn btn--secondary', onclick: () => selectScenario(state.selectedId) }, 'Discard edits') : null,
         h('button', { type: 'button', class: 'btn btn--secondary', onclick: saveDraft }, saved ? 'Save changes' : 'Save as my scenario'),
         saved ? h('button', { type: 'button', class: 'btn btn--secondary', onclick: deleteSaved }, 'Delete') : null)),
     h('div', { class: 'builder__grid builder__grid--top' },
-      h('label', { class: 'field field--compact builder__wide' }, h('span', {}, 'Scenario name'), h('input', { type: 'text', value: d.name, maxLength: 60, oninput: (e) => { d.name = e.target.value; markDirty(); } })),
-      h('label', { class: 'field field--compact builder__wide' }, h('span', {}, 'Description'), h('input', { type: 'text', value: d.summary || '', maxLength: 140, placeholder: 'What is the user trying to do?', oninput: (e) => { d.summary = e.target.value; markDirty(); } }))),
-    checkField('Needs a stable connection (a dropped connection costs the user an attempt)', d.requiresStableConnection, (v) => { d.requiresStableConnection = v; markDirty(); }),
-    h('div', { class: 'builder__steps' }, d.steps.map((s, i) => stepEditor(s, i, d.steps.length))),
-    h('button', { type: 'button', class: 'btn btn--secondary builder__add', onclick: () => { d.steps.push(blankStep(`Step ${d.steps.length + 1}`)); markDirty(); renderBuilder(); } }, '+ Add a step'));
+      h('label', { class: 'field field--compact' }, h('span', {}, 'Scenario name'), h('input', { type: 'text', value: d.name, maxLength: 60, oninput: (e) => { d.name = e.target.value; markDirty(); } })),
+      h('label', { class: 'field field--compact' }, h('span', {}, 'Description'), h('input', { type: 'text', value: d.summary || '', maxLength: 140, placeholder: 'What is the user trying to do?', oninput: (e) => { d.summary = e.target.value; markDirty(); } }))),
+    h('label', { class: 'check check--inline' }, h('input', { type: 'checkbox', checked: Boolean(d.requiresStableConnection), onchange: (e) => { d.requiresStableConnection = e.target.checked; markDirty(); } }),
+      h('span', {}, 'Needs a stable connection ', h('small', {}, '(a dropped connection costs the user an attempt, unless the step has autosave)'))),
+    h('div', { id: 'builder-steps', class: 'steps' }));
+  renderSteps();
+}
+
+// ---------------------------------------------------------------- scenario summary
+function whoLabel() {
+  const mode = $('sim-mode')?.value || 'standard';
+  const n = Math.round(num($('cohort-size-select')?.value, 1000)).toLocaleString();
+  if (mode === 'locks') return `${n} personas built around your locked traits`;
+  if (mode === 'saved') {
+    const picked = document.querySelectorAll('#sim-mode-detail input[type="checkbox"]:checked').length;
+    return `${n} runs across ${picked} saved persona${picked === 1 ? '' : 's'}`;
+  }
+  return `${n} random personas`;
+}
+
+function renderSummary() {
+  const box = $('scenario-summary');
+  if (!box || !state.draft) return;
+  const d = state.draft, steps = d.steps;
+  const custom = steps.filter(isCustom).length;
+  const tries = Math.round(num($('retry-attempts')?.value, 3));
+  const modeNames = { responsive: 'Fully responsive', desktop: 'Desktop only', mobile: 'Mobile only' };
+  const fact = (label, value) => h('div', { class: 'summary__fact' }, h('dt', {}, label), h('dd', {}, value));
+  box.replaceChildren(
+    h('div', { class: 'summary__head' }, h('strong', { class: 'summary__name' }, d.name || 'Untitled scenario'), h('span', { class: 'note' }, d.summary || 'No description')),
+    h('dl', { class: 'summary__facts' },
+      fact('Steps', `${steps.length}${custom ? ` · ${custom} with custom conditions` : ''}`),
+      fact('Responsive design', scenarioModeLabel(steps, {})),
+      fact('Who', whoLabel()),
+      fact('Retry attempts', `${tries} ${tries === 1 ? 'try' : 'tries'} per step`)),
+    h('ol', { class: 'summary__steps' }, steps.map((st, i) => h('li', {},
+      h('span', { class: 'summary__num', 'aria-hidden': 'true' }, String(i + 1)),
+      h('span', {}, String(st.label || '').replace(/^\s*\d+\.\s*/, '') || `Step ${i + 1}`),
+      h('span', { class: 'summary__mode' }, `· ${modeNames[st.responsive || 'responsive']}`)))));
 }
 
 // ---------------------------------------------------------------- public api
 export function initSetup() {
   selectScenario(presets()[0].id);
-  const slider = $('outlier-slider'), val = $('outlier-value');
-  if (slider && val) {
-    val.textContent = Number(slider.value).toFixed(1);
-    slider.addEventListener('input', () => { val.textContent = Number(slider.value).toFixed(1); });
+  const slider = $('outlier-slider'), valEl = $('outlier-value');
+  if (slider && valEl) {
+    valEl.textContent = Number(slider.value).toFixed(1);
+    slider.addEventListener('input', () => { valEl.textContent = Number(slider.value).toFixed(1); });
   }
+  // Keep the summary in step with the run-wide controls (the sample picker re-renders itself first: it targets the control)
+  $('screen-setup')?.addEventListener('change', (e) => { if (!e.target.closest('#scenario-builder')) renderSummary(); });
+  window.addEventListener('pageshow', renderSummary);
+  // Row menus and tooltips: close on outside click / Escape
+  document.addEventListener('click', (e) => { if (!e.target.closest('.row-menu')) closeMenus(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    closeMenus();
+    if (document.activeElement?.classList?.contains('toggle__info')) document.activeElement.blur();
+  });
 }
 
 /** Everything a run needs from the Setup screen (mode/locks/saved personas are read by simMode.js). */
 export function getSetupConfig() {
   const scenario = sanitizeScenario(state.draft);
-  const num = (v, d) => { const n = Number.parseFloat(v); return Number.isFinite(n) ? n : d; };
   return {
     scenario,
     scenarioLabel: scenario.name,

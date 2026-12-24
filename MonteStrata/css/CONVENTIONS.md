@@ -11,14 +11,14 @@
 | `u-name` | Single-purpose utility | `u-sr-only` |
 
 - Put the block class on the element as well as the modifier: `class="btn btn--primary"`.
-- Do not nest element names (`a__b__c`); use a new block or a longer element name (`identity__priority-label`).
+- Do not nest element names (`a__b__c`); use a new block or a longer element name (`sidebar__label`).
 - No feature prefixes (`an-`, `fx-`, `sb-`). A class is named for what it is, not the screen it appears on.
 - Style state with ARIA or `data-` attributes where one exists (`[aria-selected="true"]`, `[aria-pressed="true"]`, `[data-active="true"]`); use `is-*` only when there is no attribute.
 - JS finds elements by `id`, never by class, so renaming a class never breaks behavior.
 
 ## Shared components
 
-`card`, `btn`, `pill`, `metric`, `eyebrow`, `note` (`note--panel` for the boxed, `sources`-style variant), `field`, `check`, `delta`, `data-table`, `meter`, `swatch`, `tabs`, `bar`, `legend`, `avatar`, `quote`, `callout`. Reuse these before writing a new class.
+`card`, `btn`, `pill`, `metric`, `eyebrow`, `note` (`note--panel` for the boxed, `sources`-style variant), `field`, `check`, `delta`, `data-table`, `meter`, `swatch`, `tabs`, `bar`, `legend`, `avatar`, `quote`, `sidebar`, `chip-lock`, `page-head`. Reuse these before writing a new class.
 
 ## Tokens (`tokens.css`)
 

@@ -4,6 +4,7 @@ import { buildNarrative } from './data/narratives.js';
 import { renderPersonaDossier } from './ui/renderer.js';
 import { initTheme } from './ui/theme.js';
 import { initSettings } from './ui/settings.js';
+import { initSidebar } from './ui/sidebar.js';
 import { loadSavedPersonas, persistSavedPersonas, renderPersonaTabs } from './ui/tabs.js';
 import { loadLocks, persistLocks } from './data/lockStore.js';
 import { migratePersona } from './data/personaSchema.js';
@@ -68,7 +69,7 @@ function syncUI() {
   const exportAll = document.getElementById('export-saved-item');
   if (exportAll) {
     exportAll.disabled = state.savedPersonas.length === 0;
-    exportAll.firstChild.textContent = state.savedPersonas.length ? `Export all saved personas (${state.savedPersonas.length})` : 'Export all saved personas';
+    exportAll.textContent = state.savedPersonas.length ? `Export saved personas (${state.savedPersonas.length})` : 'Export saved personas';
   }
 
   renderPersonaTabs({
@@ -177,6 +178,7 @@ function bindControls() {
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initSettings();
+  initSidebar();
 
   bindControls();
 

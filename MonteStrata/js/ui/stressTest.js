@@ -11,22 +11,22 @@ function getImprovementSuggestions(step, scenario) {
   const tips = [];
 
   if ((step.minContrastRatio ?? 4.5) < 4.5) {
-    tips.push(`Raise text & UI contrast on this step to at least 4.5:1 (currently ${step.minContrastRatio}:1) for low-vision and outdoor-glare users.`);
+    tips.push(`Raise text and UI contrast to at least 4.5:1 (currently ${step.minContrastRatio}:1) for low-vision and high-glare conditions.`);
   }
   if ((step.minTapTargetPx ?? 44) < 44) {
-    tips.push(`Increase interactive control & tap targets to ≥ 44px (currently ${step.minTapTargetPx}px) to help one-handed mobile and motor-constrained users.`);
+    tips.push(`Increase interactive control and tap targets to at least 44px (currently ${step.minTapTargetPx}px) to support one-handed and motor-constrained inputs.`);
   }
   if (step.requiresMemoryRecall) {
-    tips.push('Avoid requiring code/detail memorization across views; keep key info visible or support direct paste/autofill.');
+    tips.push('Remove cross-step recall requirements by keeping reference details visible or supporting direct paste and autofill.');
   }
   if (step.penalizesInterruptions) {
-    tips.push('Persist form drafts automatically and use generous session/code timeouts so interrupted users do not lose progress.');
+    tips.push('Persist draft state automatically and use generous session or code windows so interruptions do not wipe progress.');
   }
   if (scenario?.requiresStableConnection) {
-    tips.push('Add offline/flaky-network queuing or clear retry states with preserved inputs so brief signal drops do not fail the step.');
+    tips.push('Add offline or flaky-network queuing with preserved inputs so brief signal drops do not force a restart.');
   }
   if (tips.length === 0) {
-    tips.push('Step thresholds already align well with baseline accessibility targets; monitor edge-case multipliers (λ > 1.5) for multi-factor compounding.');
+    tips.push('Step thresholds meet baseline accessibility targets; inspect higher outlier settings (λ > 1.5) for compounding multi-factor failures.');
   }
 
   return tips;
@@ -55,6 +55,59 @@ function formatStepTitle(failedAtStep = '') {
   return /^Step\s*\d+/i.test(step) ? step : `Step ${step}`;
 }
 
+function extractStepNumber(value = '') {
+  const match = String(value).trim().match(/^(?:step\s*)?(\d+)/i);
+  return match ? match[1] : '';
+}
+
+function normalizeStepLabel(value = '') {
+  return String(value)
+    .trim()
+    .toLowerCase()
+    .replace(/^step\s*\d+\s*[:.\-—|]?\s*/i, '')
+    .replace(/\s+/g, ' ');
+}
+
+function groupFailuresByStep(sampleFailures = [], stepDropOffs = []) {
+  const byStepIndex = stepDropOffs.map(() => []);
+  const unmatched = [];
+
+  if (!Array.isArray(sampleFailures) || sampleFailures.length === 0) {
+    return { byStepIndex, unmatched };
+  }
+
+  for (const entry of sampleFailures) {
+    const rawStep = entry?.failedAtStep ?? entry?.stepLabel ?? '';
+    const normFailure = normalizeStepLabel(rawStep);
+    const numFailure = extractStepNumber(rawStep);
+
+    let matchedIdx = stepDropOffs.findIndex((step) => {
+      const label = String(step?.stepLabel ?? '').trim().toLowerCase();
+      const rawLower = String(rawStep).trim().toLowerCase();
+      if (rawLower && label && (label === rawLower || label.startsWith(rawLower))) {
+        return true;
+      }
+      const normStep = normalizeStepLabel(step?.stepLabel ?? '');
+      return Boolean(normFailure && normStep && normFailure === normStep);
+    });
+
+    if (matchedIdx === -1 && numFailure) {
+      matchedIdx = stepDropOffs.findIndex((step, i) => {
+        const stepNum = extractStepNumber(step?.stepLabel ?? step?.stepId ?? step?.id ?? '');
+        return stepNum === numFailure || (!stepNum && String(i + 1) === numFailure);
+      });
+    }
+
+    if (matchedIdx >= 0) {
+      byStepIndex[matchedIdx].push(entry);
+    } else {
+      unmatched.push(entry);
+    }
+  }
+
+  return { byStepIndex, unmatched };
+}
+
 function cleanFailureDetail(text = '', failedAtStep = '') {
   let cleaned = String(text).trim();
 
@@ -75,6 +128,60 @@ function cleanFailureDetail(text = '', failedAtStep = '') {
   return cleaned.replace(/^[^—]+?\([^)]*\)\s*—\s*/, '').trim();
 }
 
+function buildSampleFailureButton({ persona, reasons = [], failedAtStep }, onInspectFailure) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'failures__btn';
+  btn.setAttribute(
+    'aria-label',
+    `Inspect ${persona.demographics.fullName} in Persona Generator`
+  );
+
+  const content = document.createElement('span');
+  content.className = 'failures__body';
+
+  const title = document.createElement('span');
+  title.className = 'failures__title';
+  const stepLabel = formatStepTitle(failedAtStep);
+  title.textContent = stepLabel
+    ? `${persona.demographics.fullName} @ ${stepLabel}`
+    : persona.demographics.fullName;
+
+  const meta = document.createElement('span');
+  meta.className = 'failures__meta';
+
+  const hasTag = reasons.some((r) => /\(interruption-sensitive\)/i.test(r));
+  const cleanedReasons = reasons
+    .map((r) => cleanFailureDetail(r, failedAtStep))
+    .filter(Boolean);
+
+  const details = [];
+  if (hasTag) details.push('Interruption-sensitive');
+  if (cleanedReasons.length > 0) details.push(cleanedReasons[0]);
+
+  const finalDetails = details.length > 0 ? details : ['Friction'];
+  finalDetails.forEach((detail, idx) => {
+    if (idx > 0) {
+      const sep = document.createElement('span');
+      sep.className = 'failures__sep';
+      sep.setAttribute('aria-hidden', 'true');
+      sep.textContent = '|';
+      meta.appendChild(sep);
+    }
+    const span = document.createElement('span');
+    span.className = 'failures__detail';
+    span.textContent = detail;
+    meta.appendChild(span);
+  });
+
+  content.append(title, meta);
+
+  btn.append(content);
+  btn.addEventListener('click', () => onInspectFailure(persona));
+
+  return btn;
+}
+
 export function renderStressTestResults(report, { onInspectFailure } = {}) {
   const container = document.getElementById('stress-results');
   if (!container || !report) return;
@@ -83,19 +190,19 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
 
   const summary = document.createElement('p');
   summary.className = 'results__summary';
-  summary.textContent = `${report.scenarioName} · ${report.iterations.toLocaleString()} simulated users (λ = ${report.outlierFactor.toFixed(1)})${report.modeLabel ? ` · ${report.modeLabel}` : ''}`;
+  summary.textContent = `${report.scenarioName} · ${report.iterations.toLocaleString()} simulated personas (λ = ${report.outlierFactor.toFixed(1)})${report.modeLabel ? ` · ${report.modeLabel}` : ''}`;
   container.appendChild(summary);
 
   const metricsGrid = document.createElement('div');
   metricsGrid.className = 'results__metrics';
 
   const cards = [
-    ['Passed / No Issues', `${report.rates.pass}%`, 'metric--pass'],
-    ['High Friction', `${report.rates.friction}%`, 'metric--warn'],
-    ['Failed / Drop-off', `${report.rates.fail}%`, 'metric--fail']
+    ['Passed', `${report.rates.pass}%`, 'metric--pass', 'Completed every step cleanly on the first try.'],
+    ['Friction', `${report.rates.friction}%`, 'metric--warn', 'Finished with warnings, retries, or slowdowns.'],
+    ['Failed', `${report.rates.fail}%`, 'metric--fail', 'Dropped out before completing the scenario.']
   ];
 
-  for (const [label, val, statusClass] of cards) {
+  for (const [label, val, statusClass, description] of cards) {
     const box = document.createElement('div');
     box.className = `metric ${statusClass}`;
 
@@ -107,29 +214,46 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
     num.className = 'metric__value';
     num.textContent = val;
 
-    box.append(lbl, num);
+    const desc = document.createElement('p');
+    desc.className = 'metric__desc';
+    desc.textContent = description;
+
+    box.append(lbl, num, desc);
     metricsGrid.appendChild(box);
   }
   container.appendChild(metricsGrid);
 
+  const resultsSection = document.createElement('div');
+  resultsSection.className = 'results__section';
+
+  const canInspect = typeof onInspectFailure === 'function';
+  const { byStepIndex, unmatched: unmatchedFailures } = groupFailuresByStep(
+    canInspect ? report.sampleFailures : [],
+    report.stepDropOffs || []
+  );
+
   if (Array.isArray(report.stepDropOffs) && report.stepDropOffs.length > 0) {
+    const funnelSection = document.createElement('div');
+    funnelSection.className = 'results__section--funnel';
+
     const stepHeading = document.createElement('h3');
     stepHeading.textContent = 'Step Drop-Off Funnel';
-    container.appendChild(stepHeading);
+    funnelSection.appendChild(stepHeading);
 
     const funnelList = document.createElement('div');
     funnelList.className = 'funnel';
 
     report.stepDropOffs.forEach((step, idx) => {
+      const isDefaultOpen = idx === 0;
       const item = document.createElement('div');
-      item.className = 'funnel__item';
+      item.className = isDefaultOpen ? 'funnel__item is-open' : 'funnel__item';
 
       const panelId = `funnel-panel-${idx}`;
 
       const trigger = document.createElement('button');
       trigger.type = 'button';
       trigger.className = 'funnel__trigger';
-      trigger.setAttribute('aria-expanded', 'false');
+      trigger.setAttribute('aria-expanded', String(isDefaultOpen));
       trigger.setAttribute('aria-controls', panelId);
 
       const titleSpan = document.createElement('span');
@@ -158,11 +282,11 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
       const panel = document.createElement('div');
       panel.id = panelId;
       panel.className = 'funnel__panel';
-      panel.hidden = true;
+      panel.hidden = !isDefaultOpen;
 
       const reasonsTitle = document.createElement('h4');
       reasonsTitle.className = 'eyebrow funnel__subhead';
-      reasonsTitle.textContent = 'Why personas failed at this step';
+      reasonsTitle.textContent = 'Step failure drivers';
       panel.appendChild(reasonsTitle);
 
       if (step.stepReasons && step.stepReasons.length > 0) {
@@ -177,13 +301,13 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
       } else {
         const noFailMsg = document.createElement('p');
         noFailMsg.className = 'note funnel__note';
-        noFailMsg.textContent = `0% of the ${step.enteredCount.toLocaleString()} personas reaching this step failed.`;
+        noFailMsg.textContent = `0% failure across the ${step.enteredCount.toLocaleString()} personas reaching this step.`;
         panel.appendChild(noFailMsg);
       }
 
       const fixesTitle = document.createElement('h4');
       fixesTitle.className = 'eyebrow funnel__subhead';
-      fixesTitle.textContent = 'Ways to improve';
+      fixesTitle.textContent = 'Mitigation options';
       panel.appendChild(fixesTitle);
 
       const fixesList = document.createElement('ul');
@@ -194,6 +318,21 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
         fixesList.appendChild(li);
       }
       panel.appendChild(fixesList);
+
+      const stepSamples = byStepIndex[idx] || [];
+      if (stepSamples.length > 0 && canInspect) {
+        const samplesTitle = document.createElement('h4');
+        samplesTitle.className = 'eyebrow funnel__subhead';
+        samplesTitle.textContent = 'Sample failing personas';
+        panel.appendChild(samplesTitle);
+
+        const btnRow = document.createElement('div');
+        btnRow.className = 'failures';
+        for (const failure of stepSamples) {
+          btnRow.appendChild(buildSampleFailureButton(failure, onInspectFailure));
+        }
+        panel.appendChild(btnRow);
+      }
 
       trigger.addEventListener('click', () => {
         const expanded = trigger.getAttribute('aria-expanded') === 'true';
@@ -207,18 +346,22 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
       funnelList.appendChild(item);
     });
 
-    container.appendChild(funnelList);
+    funnelSection.appendChild(funnelList);
+    resultsSection.appendChild(funnelSection);
   }
+
+  const bottleneckSection = document.createElement('div');
+  bottleneckSection.className = 'results__section--bottleneck';
 
   const bottleneckHeading = document.createElement('h3');
   bottleneckHeading.textContent = 'Top Friction & Failure Drivers';
-  container.appendChild(bottleneckHeading);
+  bottleneckSection.appendChild(bottleneckHeading);
 
   if (!report.topBottlenecks || report.topBottlenecks.length === 0) {
     const cleanMsg = document.createElement('p');
     cleanMsg.className = 'note';
-    cleanMsg.textContent = 'No major friction rules triggered across this simulated cohort.';
-    container.appendChild(cleanMsg);
+    cleanMsg.textContent = 'No friction thresholds triggered across this cohort.';
+    bottleneckSection.appendChild(cleanMsg);
   } else {
     const list = document.createElement('ul');
     list.className = 'bottlenecks';
@@ -260,84 +403,36 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
       list.appendChild(li);
     }
 
-    container.appendChild(list);
+    bottleneckSection.appendChild(list);
   }
+  resultsSection.appendChild(bottleneckSection);
 
-  if (report.sampleFailures?.length > 0 && typeof onInspectFailure === 'function') {
+  if (unmatchedFailures.length > 0 && canInspect) {
+    const sampleSection = document.createElement('div');
+    sampleSection.className = 'results__section--failures';
+
     const sampleLabel = document.createElement('h3');
     sampleLabel.className = 'note';
-    sampleLabel.textContent = 'Inspect sample failing persona in Persona Generator:';
+    sampleLabel.textContent = 'Other Sample Failing Personas';
 
     const btnRow = document.createElement('div');
     btnRow.className = 'failures';
+    for (const failure of unmatchedFailures) {
+      btnRow.appendChild(buildSampleFailureButton(failure, onInspectFailure));
+    }
 
-    report.sampleFailures.forEach(({ persona, reasons = [], failedAtStep }) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'failures__btn';
-      btn.setAttribute(
-        'aria-label',
-        `View ${persona.demographics.fullName} in Persona Generator`
-      );
-
-      const content = document.createElement('span');
-      content.className = 'failures__body';
-
-      const title = document.createElement('span');
-      title.className = 'failures__title';
-      const stepLabel = formatStepTitle(failedAtStep);
-      title.textContent = stepLabel
-        ? `${persona.demographics.fullName} @ ${stepLabel}`
-        : persona.demographics.fullName;
-
-      const meta = document.createElement('span');
-      meta.className = 'failures__meta';
-
-      const hasTag = reasons.some((r) => /\(interruption-sensitive\)/i.test(r));
-      const cleanedReasons = reasons
-        .map((r) => cleanFailureDetail(r, failedAtStep))
-        .filter(Boolean);
-
-      const details = [];
-      if (hasTag) details.push('Interruption-sensitive');
-      if (cleanedReasons.length > 0) details.push(cleanedReasons[0]);
-
-      const finalDetails = details.length > 0 ? details : ['Friction'];
-      finalDetails.forEach((detail, idx) => {
-        if (idx > 0) {
-          const sep = document.createElement('span');
-          sep.className = 'failures__sep';
-          sep.setAttribute('aria-hidden', 'true');
-          sep.textContent = '|';
-          meta.appendChild(sep);
-        }
-        const span = document.createElement('span');
-        span.className = 'failures__detail';
-        span.textContent = detail;
-        meta.appendChild(span);
-      });
-
-      content.append(title, meta);
-
-      const badge = document.createElement('span');
-      badge.className = 'pill pill--choice';
-      badge.setAttribute('aria-hidden', 'true');
-
-      const badgeLabel = document.createElement('span');
-      badgeLabel.textContent = 'View Persona';
-
-      badge.append(badgeLabel);
-      btn.append(content, badge);
-      btn.addEventListener('click', () => onInspectFailure(persona));
-      btnRow.appendChild(btn);
-    });
-
-    container.append(sampleLabel, btnRow);
+    sampleSection.append(sampleLabel, btnRow);
+    resultsSection.appendChild(sampleSection);
   }
 
   if (report.demographics) {
-    container.appendChild(renderDemographicChartSection(report.demographics));
+    const breakdownSection = document.createElement('div');
+    breakdownSection.className = 'results__section--breakdown';
+    breakdownSection.appendChild(renderDemographicChartSection(report.demographics));
+    resultsSection.appendChild(breakdownSection);
   }
+
+  container.appendChild(resultsSection);
 }
 
 function createOutcomeSegment(pct, modifierClass, outcomeName, countVal) {
@@ -402,13 +497,11 @@ function renderDemographicChartSection(demographics) {
 
     chartBody.replaceChildren();
     const rows = demographics?.[dimKey] || [];
-    const maxCount = Math.max(1, ...rows.map((r) => r.count || 0));
 
     for (const row of rows) {
       const passPct = row.passPct ?? 0;
       const frictionPct = row.frictionPct ?? 0;
       const failPct = row.failPct ?? 0;
-      const barWidthPct = ((row.count || 0) / maxCount) * 100;
 
       const item = document.createElement('div');
       item.className = 'bar';

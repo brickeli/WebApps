@@ -16,6 +16,14 @@ export const RESPONSIVE_OPTIONS = [
   ['mobile', 'Mobile Only']
 ];
 
+export const READABILITY_LEVELS = [
+  ['plain', 'Plain'],
+  ['standard', 'Standard'],
+  ['advanced', 'Advanced']
+];
+
+export const DEFAULT_TEXT_PX = 14;
+
 export const COMPLEXITY_LEVELS = [
   [1, '1 · Trivial'],
   [2, '2 · Simple'],
@@ -34,7 +42,8 @@ const stripNumber = (label) => String(label || '').replace(/^\s*\d+\.\s*/, '').t
 export function blankStep(label = 'New step') {
   return {
     id: uid('step'), label, minContrastRatio: 4.5, minTapTargetPx: 44, estimatedSeconds: 30, complexityScore: 2,
-    requiresMemoryRecall: false, penalizesInterruptions: false, isHighStakes: false, hasHardTimeout: false, inputModality: 'standard', responsive: 'responsive'
+    requiresMemoryRecall: false, penalizesInterruptions: false, isHighStakes: false, hasHardTimeout: false, inputModality: 'standard', responsive: 'responsive',
+    readability: 'standard', textSizePx: DEFAULT_TEXT_PX, autosave: false
   };
 }
 
@@ -61,7 +70,10 @@ export function sanitizeScenario(s) {
     isHighStakes: Boolean(st.isHighStakes),
     hasHardTimeout: Boolean(st.hasHardTimeout),
     inputModality: INPUT_MODALITIES.some(([k]) => k === st.inputModality) ? st.inputModality : 'standard',
-    responsive: RESPONSIVE_OPTIONS.some(([k]) => k === st.responsive) ? st.responsive : 'responsive'
+    responsive: RESPONSIVE_OPTIONS.some(([k]) => k === st.responsive) ? st.responsive : 'responsive',
+    readability: READABILITY_LEVELS.some(([k]) => k === st.readability) ? st.readability : 'standard',
+    textSizePx: Math.round(clamp(st.textSizePx, 8, 32, DEFAULT_TEXT_PX)),
+    autosave: Boolean(st.autosave)
   }));
   return {
     ...s,

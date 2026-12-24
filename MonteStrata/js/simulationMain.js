@@ -10,6 +10,7 @@ import { initResultTabs } from './ui/resultTabs.js';
 import { initSimMode, getSimModeConfig } from './ui/simMode.js';
 import { initSetup, getSetupConfig } from './ui/setup.js';
 import { initSettings } from './ui/settings.js';
+import { initSidebar } from './ui/sidebar.js';
 import { initExportMenu } from './ui/exportMenu.js';
 import { downloadCsv, runToCsvs, runFilename } from './data/exporters.js';
 
@@ -33,6 +34,7 @@ function handleInspectFailure(persona) {
 function showScreen(name) {
   $('screen-setup').hidden = name !== 'setup';
   $('screen-results').hidden = name !== 'results';
+  $('setup-actions').hidden = name !== 'setup';
   const back = $('back-to-results-btn');
   if (back) back.hidden = !lastRun || name !== 'setup';
   window.scrollTo(0, 0);
@@ -66,8 +68,9 @@ function runFromSetup() {
   const cfg = readConfig();
   if (cfg.error) return;
   const btn = $('run-stress-btn');
+  const idle = btn.innerHTML;
   btn.disabled = true; btn.textContent = 'Running…';
-  setTimeout(() => { try { execute(cfg); } finally { btn.disabled = false; btn.textContent = 'Run Simulation'; } }, 20);
+  setTimeout(() => { try { execute(cfg); } finally { btn.disabled = false; btn.innerHTML = idle; } }, 20);
 }
 
 function rerun() {
@@ -91,6 +94,7 @@ function initExport() {
 function init() {
   initExport();
   initSettings();
+  initSidebar();
   initResultTabs();
   initSimMode();
   initSetup();
