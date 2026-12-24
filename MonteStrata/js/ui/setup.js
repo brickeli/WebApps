@@ -154,15 +154,15 @@ function stepRow(step, i, total) {
   refreshCaption();
 
   const panel = h('div', { id: panelId, class: 'step__panel', hidden: !open },
-    h('div', { class: 'step__panel-head' },
-      h('h4', {}, `Step ${n} Conditions`),
-      h('button', { type: 'button', class: 'link-btn', onclick: () => copyToAll(step) }, 'Copy to all steps')),
     h('div', { class: 'step__panel-grid' },
       unitField('Contrast ratio', val(step, 'minContrastRatio'), 1, 21, 0.1, ':1', (v) => setNum('minContrastRatio', v)),
       unitField('Text size', val(step, 'textSizePx'), 8, 32, 1, 'px', (v) => setNum('textSizePx', v)),
       unitField('Tap target', val(step, 'minTapTargetPx'), 16, 96, 1, 'px', (v) => setNum('minTapTargetPx', v)),
       unitField('Typical time', num(step.estimatedSeconds, 30), 1, 900, 1, 's', (v) => setNum('estimatedSeconds', v))),
-    h('div', { class: 'step__toggles' }, TOGGLES.map((def) => toggle(step, def, (k, v) => { step[k] = v; refreshCaption(); markDirty(); }))));
+    h('div', { class: 'step__toggles' },
+      TOGGLES.map((def) => toggle(step, def, (k, v) => { step[k] = v; refreshCaption(); markDirty(); })),
+      h('button', { type: 'button', class: 'link-btn step__copy-all', onclick: () => copyToAll(step) }, 'Copy to all steps'))
+  );
 
   const menu = rowMenu(i, total);
 
