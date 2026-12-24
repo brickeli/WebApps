@@ -68,6 +68,28 @@ function normalizeStepLabel(value = '') {
     .replace(/\s+/g, ' ');
 }
 
+function cleanStepReason(reason = '', stepLabel = '') {
+  let cleaned = String(reason).trim();
+
+  // Strip leading "Step 1: Details - " or "Details: " / "Details — "
+  cleaned = cleaned
+    .replace(/^(?:step\s*\d+\s*[:.\-—|]\s*)?details\s*[:.\-—|]\s*/i, '')
+    .replace(/^step\s*\d+\s*[:.\-—|]\s*/i, '')
+    .trim();
+
+  if (stepLabel) {
+    const stepName = String(stepLabel).replace(/^(?:step\s*)?\d+\s*[:.\-—|]\s*/i, '').trim();
+    for (const candidate of [stepLabel, stepName].filter(Boolean)) {
+      const escaped = candidate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      cleaned = cleaned
+        .replace(new RegExp(`^${escaped}\\s*(?:\\([^)]*\\))?\\s*[:\\-—|]\\s*`, 'i'), '')
+        .trim();
+    }
+  }
+
+  return cleaned || String(reason).trim();
+}
+
 function groupFailuresByStep(sampleFailures = [], stepDropOffs = []) {
   const byStepIndex = stepDropOffs.map(() => []);
   const unmatched = [];
@@ -305,7 +327,8 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
         rList.className = 'funnel__list';
         for (const r of step.stepReasons) {
           const li = document.createElement('li');
-          li.textContent = `${r.reason} (${r.pctOfCohort}% of cohort)`;
+          const reasonText = cleanStepReason(r.reason, step.stepLabel);
+          li.textContent = `${reasonText} (${r.pctOfCohort}% of cohort)`;
           rList.appendChild(li);
         }
         panel.appendChild(rList);
