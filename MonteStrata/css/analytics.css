@@ -54,11 +54,12 @@
   /* Outcome split (clean finish / retried / left without failing / failed) */
   .legend--sm { font-size: var(--text-xs); gap: var(--space-3); margin-bottom: var(--space-2); }
   #an-err-split .chart-list { max-height: 340px; overflow-y: auto; padding-right: var(--space-1); }
-  .split-row { display: grid; grid-template-columns: minmax(110px, 1.2fr) 2.2fr 76px; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
-  .split-row__label small { display: block; color: rgb(var(--text-secondary)); font-size: var(--text-2xs); }
-  .split-row__val { text-align: right; font-variant-numeric: tabular-nums; }
-  .split-row__val small { display: block; font-weight: 400; color: rgb(var(--text-secondary)); font-size: var(--text-2xs); }
-  .split { display: flex; height: 18px; border-radius: var(--radius-sm); overflow: hidden; background: rgb(var(--bg-subtle)); }
+  .split-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label val" "bar bar"; gap: var(--space-1) var(--space-3); align-items: end; }
+  .split-row__label { grid-area: label; font-size: var(--text-base); font-weight: 500; color: rgb(var(--text-primary)); }
+  .split-row__label small { display: block; color: rgb(var(--text-secondary)); font-size: var(--text-xs); font-weight: 400; }
+  .split-row__val { grid-area: val; text-align: right; font-size: var(--text-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .split-row__val small { display: block; font-weight: 400; color: rgb(var(--text-secondary)); font-size: var(--text-xs); }
+  .split { grid-area: bar; display: flex; height: 18px; border-radius: var(--radius-pill); overflow: hidden; background: rgb(var(--bg-subtle)); }
   .split__seg { display: block; height: 100%; }
   .split__seg--clean { background: rgb(var(--status-success)); }
   .split__seg--recovered { background: rgb(var(--accent-color)); }
@@ -66,20 +67,13 @@
   .split__seg--failed { background: rgb(var(--status-fail)); }
 
   /* Trait sensitivity: diverging bars around a centre line */
-  .driver-row { display: grid; grid-template-columns: minmax(120px, 1.5fr) 2fr 44px; gap: var(--space-2); align-items: center; font-size: var(--text-sm); }
+  .driver-row { display: grid; grid-template-columns: minmax(120px, 1.5fr) 2fr 44px; gap: var(--space-2); align-items: center; font-size: var(--text-sm); margin: var(--space-2) 0; }
   .driver-row b { text-align: right; font-variant-numeric: tabular-nums; }
   .driver-row__track { position: relative; height: 16px; border-left: 0; background: linear-gradient(rgb(var(--border-subtle)), rgb(var(--border-subtle))) center / 1px 100% no-repeat; }
   .driver-row__fill { position: absolute; top: 1px; bottom: 1px; border-radius: var(--radius-xs); opacity: 0.85; }
   .driver-row__fill--pos { left: 50%; background: rgb(var(--accent-color)); }
   .driver-row__fill--neg { right: 50%; background: rgb(var(--status-fail)); }
   .driver-axis { display: flex; justify-content: space-between; margin: var(--space-1) 0 var(--space-2); font-size: var(--text-xs); color: rgb(var(--text-secondary)); }
-
-  @media (max-width: 640px) {
-    .cause-row, .cause-row--time { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 52px; }
-    .split-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 68px; }
-    .driver-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 44px; }
-    .analytics__grid { grid-template-columns: minmax(0, 1fr); }
-  }
 
   .meter { height: 12px; background: rgb(var(--bg-subtle)); border-radius: var(--radius-sm); overflow: hidden; }
   .meter i { display: block; height: 100%; background: rgb(var(--accent-color)); }
@@ -100,4 +94,9 @@
   .mode-picker__list { margin: 0 0 var(--space-2); padding-left: var(--space-4); }
   .mode-picker__checks { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); max-height: 180px; overflow-y: auto; }
   .analytics__mode { font-weight: 500; font-size: var(--text-xs); color: rgb(var(--text-secondary)); margin-left: var(--space-2); }
+  @media (max-width: 640px) {
+    .cause-row, .cause-row--time { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 52px; }
+    .driver-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 44px; }
+    .analytics__grid { grid-template-columns: minmax(0, 1fr); }
+  }
 }
