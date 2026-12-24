@@ -15,6 +15,7 @@
     --status-success: 21 128 61;
     --status-warning: 180 83 9;
     --status-fail: 185 28 28;
+    --status-drop: 133 22 22;
 
     /* Type scale */
     --text-2xs: 0.7rem;
@@ -74,6 +75,7 @@
     --status-success: 74 222 128;
     --status-warning: 251 191 36;
     --status-fail: 248 113 113;
+    --status-drop: 159 58 58;
   }
 
   [data-theme="high-contrast"] {
@@ -90,5 +92,6 @@
     --status-success: 44 237 118;
     --status-warning: 255 138 66;
     --status-fail: 245 59 59;
+    --status-drop: 151 25 25;
   }
 }

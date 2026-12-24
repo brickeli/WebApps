@@ -190,7 +190,18 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
 
   const summary = document.createElement('p');
   summary.className = 'results__summary';
-  summary.textContent = `${report.scenarioName} · ${report.iterations.toLocaleString()} simulated personas (λ = ${report.outlierFactor.toFixed(1)})${report.modeLabel ? ` · ${report.modeLabel}` : ''}`;
+
+  const heading = document.createElement('h3');
+  heading.textContent = 'Stress Test';
+
+  if (report.modeLabel) {
+    const mode = document.createElement('small');
+    mode.className = 'analytics__mode';
+    mode.textContent = report.modeLabel;
+    heading.append(' ', mode);
+  }
+
+  summary.append(heading);
   container.appendChild(summary);
 
   const metricsGrid = document.createElement('div');
@@ -214,7 +225,7 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
     num.className = 'metric__value';
     num.textContent = val;
 
-    const desc = document.createElement('p');
+    const desc = document.createElement('small');
     desc.className = 'metric__desc';
     desc.textContent = description;
 

@@ -7,8 +7,7 @@
     max-width: 100%;
   }
 
-  .analytics { margin-top: var(--space-6); }
-  .analytics__kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); }
+  .analytics__kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-5); }
   .analytics__select { display: inline-flex; gap: var(--space-2); align-items: center; font-size: var(--text-md); margin-bottom: var(--space-2); }
   .analytics__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4) var(--space-6); }
   .analytics__scroll { overflow-x: auto; margin-bottom: var(--space-4); }
@@ -28,7 +27,7 @@
   .analytics svg .chart__ink { fill: rgb(var(--text-primary)); }
   .chart__bar { fill: rgb(var(--accent-color)); opacity: 0.85; }
   .chart__bar--neg { fill: rgb(var(--status-fail)); opacity: 0.85; }
-  .chart__bar--drop { fill: rgb(var(--status-warning)); opacity: 0.9; }
+  .chart__bar--drop { fill: rgb(var(--status-drop)); opacity: 0.9; }
   .chart__axis { stroke: rgb(var(--border-subtle)); }
   .chart__mark { stroke: rgb(var(--status-warning)); stroke-dasharray: 4 3; }
 
@@ -38,6 +37,8 @@
   .chart-fill { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: var(--space-1); padding-bottom: var(--space-2); }
   .chart-list { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }
 
+  .error--panel { justify-content: space-between; }
+
   /* Hover / focus targets */
   .chart__hit { cursor: default; outline-offset: 2px; transition: filter var(--transition-base); }
   .chart__hit:hover, .chart__hit:focus-visible { filter: brightness(1.15) saturate(1.15); }
@@ -46,8 +47,9 @@
   .chart-tip { position: fixed; z-index: 100; max-width: 280px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.4; pointer-events: none; background: rgb(var(--text-primary)); color: rgb(var(--bg-surface)); box-shadow: 0 4px 14px rgb(0 0 0 / 0.25); }
   .chart-tip[hidden] { display: none; }
 
-  .meter--range { position: relative; overflow: visible; }
-  .meter--range i { border-radius: var(--radius-sm); }
+  .meter { height: 18px; background: rgb(var(--bg-subtle)); border-radius: var(--radius-lg); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: rgb(var(--accent-color)); border-radius: var(--radius-sm); }
+  .meter--range { position: relative; }
   .meter__tick { position: absolute; top: -2px; bottom: -2px; width: 2px; background: rgb(var(--status-warning)); }
   .cause-row--time { grid-template-columns: minmax(140px, 2fr) 1.4fr 56px; }
 
@@ -62,23 +64,20 @@
   .split { grid-area: bar; display: flex; height: 18px; border-radius: var(--radius-pill); overflow: hidden; background: rgb(var(--bg-subtle)); }
   .split__seg { display: block; height: 100%; }
   .split__seg--clean { background: rgb(var(--status-success)); }
-  .split__seg--recovered { background: rgb(var(--accent-color)); }
-  .split__seg--left { background: rgb(var(--status-warning)); }
+  .split__seg--recovered { background: rgb(var(--status-warning)); }
+  .split__seg--left { background: rgb(var(--status-drop)); }
   .split__seg--failed { background: rgb(var(--status-fail)); }
 
   /* Trait sensitivity: diverging bars around a centre line */
   .driver-row { display: grid; grid-template-columns: minmax(120px, 1.5fr) 2fr 44px; gap: var(--space-2); align-items: center; font-size: var(--text-sm); margin: var(--space-2) 0; }
   .driver-row b { text-align: right; font-variant-numeric: tabular-nums; }
-  .driver-row__track { position: relative; height: 16px; border-left: 0; background: linear-gradient(rgb(var(--border-subtle)), rgb(var(--border-subtle))) center / 1px 100% no-repeat; }
-  .driver-row__fill { position: absolute; top: 1px; bottom: 1px; border-radius: var(--radius-xs); opacity: 0.85; }
+  .driver-row__track { position: relative; height: 100%; border-left: 0; background: linear-gradient(rgb(var(--border-subtle)), rgb(var(--border-subtle))) center / 1px 100% no-repeat; }
+  .driver-row__fill { position: absolute; top: 1px; bottom: 1px; height: 18px; border-radius: var(--radius-lg); opacity: 0.85; }
   .driver-row__fill--pos { left: 50%; background: rgb(var(--accent-color)); }
   .driver-row__fill--neg { right: 50%; background: rgb(var(--status-fail)); }
   .driver-axis { display: flex; justify-content: space-between; margin: var(--space-1) 0 var(--space-2); font-size: var(--text-xs); color: rgb(var(--text-secondary)); }
 
-  .meter { height: 12px; background: rgb(var(--bg-subtle)); border-radius: var(--radius-sm); overflow: hidden; }
-  .meter i { display: block; height: 100%; background: rgb(var(--accent-color)); }
-
-  .cause-row { display: grid; grid-template-columns: minmax(140px, 2fr) 1.4fr 40px; gap: var(--space-2); align-items: center; font-size: var(--text-sm); margin: var(--space-2) 0; }
+  .cause-row { display: grid; grid-template-columns: minmax(140px, 1fr) 1.8fr 40px; gap: var(--space-2); align-items: center; font-size: var(--text-sm); margin: var(--space-2) 0; }
   .cause-row b { text-align: right; }
 
   .fix-row { display: grid; grid-template-columns: minmax(160px, 2.2fr) 1.6fr 80px; gap: var(--space-3); align-items: center; margin: var(--space-2) 0; font-size: var(--text-md); }
@@ -95,8 +94,8 @@
   .mode-picker__checks { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); max-height: 180px; overflow-y: auto; }
   .analytics__mode { font-weight: 500; font-size: var(--text-xs); color: rgb(var(--text-secondary)); margin-left: var(--space-2); }
   @media (max-width: 640px) {
-    .cause-row, .cause-row--time { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 52px; }
-    .driver-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 44px; }
-    .analytics__grid { grid-template-columns: minmax(0, 1fr); }
+    .cause-row, .cause-row--time { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 52px; }
+    .driver-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; }
+    .analytics__grid, .analytics__kpis { grid-template-columns: minmax(0, 1fr); }
   }
 }

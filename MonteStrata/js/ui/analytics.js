@@ -11,7 +11,7 @@ const tip = (t) => `data-tip="${esc(t)}" aria-label="${esc(t)}" role="img" tabin
 const pp = (x) => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)} pp`;
 
 function timeChart(a) {
-  const W = 560, H = 170, L = 12, B = 26, h = a.time.hist, mx = Math.max(1, ...h), bw = (W - L - 8) / h.length, binW = a.time.hi / h.length;
+  const W = 560, H = 200, L = 12, B = 26, h = a.time.hist, mx = Math.max(1, ...h), bw = (W - L - 8) / h.length, binW = a.time.hi / h.length;
   const done = h.reduce((x, y) => x + y, 0) || 1;
   const xOf = (t) => L + (t / a.time.hi) * (W - L - 8);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="group" aria-label="Total time-on-task histogram for completed runs">`;
@@ -30,7 +30,7 @@ function stepTimeChart(a) {
 }
 
 function errChart(a) {
-  const W = 560, H = 160, L = 8, B = 24, c = a.errHist, mx = Math.max(1, ...c), bw = (W - L * 2) / c.length;
+  const W = 560, H = 200, L = 8, B = 24, c = a.errHist, mx = Math.max(1, ...c), bw = (W - L * 2) / c.length;
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="group" aria-label="Errors per simulated persona">`;
   c.forEach((k, i) => {
     const bh = (k / mx) * (H - B - 20), cx = L + i * bw + bw / 2;
@@ -58,7 +58,7 @@ function splitPanel(a) {
   return `<label class="analytics__select">Group by <select id="an-err-dim"><option value="all">All personas</option>${a.segments.map((d) => `<option value="${d.key}">${esc(d.label)}</option>`).join('')}</select></label>
     <div class="legend legend--sm" aria-label="Outcome legend">${SPLIT.map(([k, name]) => `<span class="legend__item"><i class="legend__dot split__seg--${k}"></i>${name}</span>`).join('')}</div>
     <div id="an-err-split">${splitRows(a, 'all')}</div>
-    <p class="note note--panel">Each bar sums to 100% of the cohort slice. <strong>Drop</strong> personas never recorded a failed attempt, so they are excluded from errors per run.</p>`;
+    <p class="note note--panel">Represents 100% of the cohort segmentation. <strong>Dropped</strong> personas never recorded a failed attempt, so they are excluded from errors per run.</p>`;
 }
 
 /** Per-step first-try pass rate. */
@@ -107,17 +107,14 @@ export function renderAnalytics(report) {
   root.innerHTML = `
     <h3>Process Metrics${report.modeLabel ? ` <small class="analytics__mode">${esc(report.modeLabel)}</small>` : ''}</h3>
     <div class="analytics__kpis">
-      <div class="metric"><span class="eyebrow">Completion</span><strong class="metric__value">${P1(a.completion)}</strong><small>95% CI ${P1(a.ci[0])} – ${P1(a.ci[1])}</small></div>
-      <div class="metric"><span class="eyebrow">Clean pass (attempt 1)</span><strong class="metric__value">${P1(a.firstTry)}</strong><small>No errors on any step · ${P0(a.completion ? a.cleanPass / a.completion : 0)} of completions</small></div>
-      <div class="metric"><span class="eyebrow">Friction (recovered)</span><strong class="metric__value">${P1(finishedAfter)}</strong><small>Cleared within ${a.maxAttempts} ${a.maxAttempts === 1 ? 'try' : 'tries'}/step</small></div>
+      <div class="metric metric--pass"><span class="eyebrow">Completion</span><strong class="metric__value">${P1(a.completion)}</strong><small>95% CI ${P1(a.ci[0])} – ${P1(a.ci[1])}</small></div>
       <div class="metric"><span class="eyebrow">Time on task (p50)</span><strong class="metric__value">${fmtT(a.time.p50)}</strong><small>p90 ${fmtT(a.time.p90)} · completed runs</small></div>
-      <div class="metric"><span class="eyebrow">Errors per run</span><strong class="metric__value">${a.meanErrors.toFixed(2)}</strong><small>seed ${a.seed} · cap ${a.maxAttempts} tries/step</small></div>
+      <div class="metric metric--fail"><span class="eyebrow">Errors per run</span><strong class="metric__value">${a.meanErrors.toFixed(2)}</strong><small>seed ${a.seed} · cap ${a.maxAttempts} tries/step</small></div>
     </div>
-    <p class="note note--panel">Passed = finished with zero errors · Friction = recovered after one or more retries · Failed = dropped or exhausted attempts.${topSeg ? ` Lowest accessibility completion: <strong>${esc(topSeg.label)}</strong> (${esc(topSeg.dim)}, ${P0(topSeg.completion)}).` : ''}</p>
 
     <h3>First-Try Pass Rate by Step</h3>
-    ${firstTryList(a)}
-    <p class="note note--panel">Share of personas that cleared the step on their first attempt. Lower rates highlight steps propped up by retries.</p>
+    ${splitPanel(a)}
+
 
     <h3>Step Friction Heatmap</h3>
     <label class="analytics__select">Segment by <select id="an-dim">${a.segments.map((d) => `<option value="${d.key}">${esc(d.label)}</option>`).join('')}</select></label>
@@ -127,7 +124,8 @@ export function renderAnalytics(report) {
     <div class="analytics__grid">
       <section class="analytics__panel"><h3>Time on Task</h3><h4>Total duration, completed runs</h4>${timeChart(a)}<h4>Median duration by step</h4>${stepTimeChart(a)}
         <p class="note note--panel">Bars show median step time (retries included); ticks mark p90.</p></section>
-      <section class="analytics__panel"><h3>Errors per Run</h3>${errChart(a)}${splitPanel(a)}</section>
+      <section class="analytics__panel"><h3>Errors per Run</h3><h4>Total errors, all runs</h4>${errChart(a)}<h4>First-Try Pass Rate by Step</h4>${firstTryList(a)}
+        <p class="note note--panel">Share of personas that cleared the step on their first attempt. Lower rates highlight steps propped up by retries.</p></section>
     </div>
 
     <div class="analytics__grid">
