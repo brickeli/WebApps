@@ -9,7 +9,7 @@ import { renderFixLab } from './ui/fixLab.js';
 import { initResultTabs } from './ui/resultTabs.js';
 import { initSimMode, getSimModeConfig } from './ui/simMode.js';
 import { initSetup, getSetupConfig } from './ui/setup.js';
-import { initSettings } from './ui/settings.js';
+import { initSettings, syncScrollFade } from './ui/settings.js';
 import { initSidebar } from './ui/sidebar.js';
 import { initExportMenu } from './ui/exportMenu.js';
 import { downloadCsv, runToCsvs, runFilename } from './data/exporters.js';

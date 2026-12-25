@@ -32,3 +32,19 @@ export function initSettings() {
   // Tabbing out of the popover closes it (it is not modal)
   panel.addEventListener('focusout', (e) => { if (isOpen() && e.relatedTarget && !panel.contains(e.relatedTarget) && e.relatedTarget !== btn) close(false); });
 }
+
+
+export function syncScrollFade(el) {
+  const remaining = el.scrollWidth - el.clientWidth - el.scrollLeft;
+  const canScrollRight = remaining > 2;
+  el.classList.toggle('is-at-end', !canScrollRight);
+}
+
+document.querySelectorAll('.scroll-fade').forEach((el) => {
+  syncScrollFade(el);
+  el.addEventListener('scroll', () => syncScrollFade(el), { passive: true });
+});
+
+window.addEventListener('resize', () => {
+  document.querySelectorAll('.scroll-fade').forEach(syncScrollFade);
+});

@@ -3,7 +3,7 @@ import { generatePersona } from './engine/generator.js';
 import { buildNarrative } from './data/narratives.js';
 import { renderPersonaDossier } from './ui/renderer.js';
 import { initTheme } from './ui/theme.js';
-import { initSettings } from './ui/settings.js';
+import { initSettings, syncScrollFade } from './ui/settings.js';
 import { initSidebar } from './ui/sidebar.js';
 import { loadSavedPersonas, persistSavedPersonas, renderPersonaTabs } from './ui/tabs.js';
 import { loadLocks, persistLocks } from './data/lockStore.js';

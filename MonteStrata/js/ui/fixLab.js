@@ -13,9 +13,9 @@ const fmtT = (s) => (s >= 90 ? `${(s / 60).toFixed(1)} min` : `${Math.round(s)} 
 const range = (vals) => { const lo = Math.min(...vals), hi = Math.max(...vals); return lo === hi ? `${lo}` : `${lo}–${hi}`; };
 
 const PRESETS = [
-  { id: 'aa', label: 'WCAG AA basics', hint: 'Contrast 4.5:1, tap target 44px', design: { contrast: 4.5, tap: 44 } },
-  { id: 'best', label: 'Best-practice bundle', hint: 'AAA contrast, 48px targets, plain copy, autosave', design: { contrast: 7, tap: 48, readingLevel: 'plain', offline: true, timeLimit: 'none', responsive: 'responsive' } },
-  { id: 'worse', label: 'Stress: low-quality design', hint: 'Test a regression: weak contrast, small targets, dense copy', design: { contrast: 3, tap: 32, readingLevel: 'dense' } }
+  { id: 'aa', label: 'WCAG AA Basics', hint: 'Contrast 4.5:1, tap target 44px', design: { contrast: 4.5, tap: 44 } },
+  { id: 'best', label: 'Best Practice Bundle', hint: 'AAA contrast, 48px targets, plain copy, autosave', design: { contrast: 7, tap: 48, readingLevel: 'plain', offline: true, timeLimit: 'none', responsive: 'responsive' } },
+  { id: 'worse', label: 'Worst Case Design', hint: 'Test a regression: weak contrast, small targets, dense copy', design: { contrast: 3, tap: 32, readingLevel: 'dense' } }
 ];
 
 export function renderFixLab(report) {
@@ -88,7 +88,7 @@ export function renderFixLab(report) {
     stepCtl.push(c);
     return h('tr', {}, h('th', { scope: 'row' }, st.label), h('td', {}, c.contrast), h('td', {}, c.tap), h('td', {}, c.complexity), h('td', {}, c.noRecall), h('td', {}, c.noInterrupt), h('td', {}, c.noTimeout));
   });
-  const stepTable = h('div', { class: 'analytics__scroll' }, h('table', { class: 'data-table data-table--steps' },
+  const stepTable = h('div', { class: 'analytics__scroll scroll-fade' }, h('table', { class: 'data-table data-table--steps' },
     h('thead', {}, h('tr', {}, h('th', {}, 'Step'), h('th', {}, 'Contrast (:1)'), h('th', {}, 'Tap (px)'), h('th', {}, 'Complexity'), h('th', {}, 'No recall load'), h('th', {}, 'Interrupt-safe'), h('th', {}, 'No timeout'))),
     h('tbody', {}, rows)));
 
@@ -110,7 +110,7 @@ export function renderFixLab(report) {
   });
 
   const output = h('div', { id: 'fx-output', 'aria-live': 'polite' });
-  const simBtn = h('button', { type: 'button', class: 'btn btn--primary', id: 'fx-simulate' }, 'Simulate what-if');
+  const simBtn = h('button', { type: 'button', class: 'btn btn--primary', id: 'fx-simulate' }, 'Simulate What-If');
   simBtn.addEventListener('click', () => {
     const design = readDesign(), edits = readEdits();
     if (!Object.keys(design).length && edits.every((e) => !e)) { output.replaceChildren(h('p', { class: 'note' }, 'Change at least one setting above, then simulate.')); return; }
@@ -118,10 +118,10 @@ export function renderFixLab(report) {
     setTimeout(() => {
       const res = runWhatIf(report, { design, stepEdits: edits });
       renderOutput(output, res, describeChanges(design, edits, steps));
-      simBtn.disabled = false; simBtn.textContent = 'Simulate what-if';
+      simBtn.disabled = false; simBtn.textContent = 'Simulate What-if';
     }, 20);
   });
-  const resetBtn = h('button', { type: 'button', class: 'btn btn--secondary', onclick: () => { setDesign({}); output.replaceChildren(); } }, 'Reset to as built');
+  const resetBtn = h('button', { type: 'button', class: 'btn btn--secondary', onclick: () => { setDesign({}); output.replaceChildren(); } }, 'Reset as Built');
 
   const presetBtns = PRESETS.map((p) => h('button', { type: 'button', class: 'btn btn--secondary', title: p.hint, onclick: () => setDesign(p.design) }, p.label));
 
@@ -129,7 +129,7 @@ export function renderFixLab(report) {
   const rankBox = h('div', { id: 'an-fix' }, h('button', { type: 'button', class: 'btn btn--secondary', id: 'an-fix-btn', onclick: (e) => {
     e.target.disabled = true; e.target.textContent = 'Replaying cohort…';
     setTimeout(() => { rankBox.innerHTML = fixTable(runFixImpact(report)); }, 20);
-  } }, 'Rank each fix on its own'));
+  } }, 'Rank Individual Fixes'));
 
   root.replaceChildren(
     h('h3', {}, 'Design Fix Lab'),
@@ -187,7 +187,7 @@ function renderOutput(box, r, changes) {
   const segTable = h('div', { id: 'fx-seg' });
   const drawSeg = (key) => {
     const dim = r.segments.find((s) => s.key === key) || r.segments[0];
-    segTable.replaceChildren(h('div', { class: 'analytics__scroll' }, h('table', { class: 'data-table' },
+    segTable.replaceChildren(h('div', { class: 'analytics__scroll scroll-fade' }, h('table', { class: 'data-table' },
       h('thead', {}, h('tr', {}, h('th', {}, dim.label), h('th', {}, 'Users'), h('th', {}, 'Before'), h('th', {}, 'After'), h('th', {}, 'Change'))),
       h('tbody', {}, dim.rows.map((x) => h('tr', {}, h('th', { scope: 'row' }, x.label), h('td', {}, x.n.toLocaleString()), h('td', {}, P0(x.base)), h('td', {}, P0(x.variant)), h('td', {}, delta(x.delta))))))));
   };
@@ -206,7 +206,7 @@ function renderOutput(box, r, changes) {
       metric('Median time', fmtT(r.base.p50), fmtT(r.variant.p50), delta(d.p50, { lowerIsBetter: true, fmt: (x) => `${x >= 0 ? '+' : '−'}${Math.abs(Math.round(x))} s` }))),
     h('h4', {}, 'Drop-off by step'),
     h('p', { class: 'note' }, 'Share of users who reach the step but leave there.'),
-    h('div', { class: 'analytics__scroll' }, h('table', { class: 'data-table' },
+    h('div', { class: 'analytics__scroll scroll-fade' }, h('table', { class: 'data-table' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Step'), h('th', {}, 'Before'), h('th', {}, 'After'), h('th', {}, 'Change'))),
       h('tbody', {}, r.steps.map((s) => h('tr', {}, h('th', { scope: 'row' }, s.name), h('td', {}, P1(s.baseDrop)), h('td', {}, P1(s.varDrop)), h('td', {}, delta(s.varDrop - s.baseDrop, { lowerIsBetter: true }))))))),
     h('h4', {}, 'Who benefits'),

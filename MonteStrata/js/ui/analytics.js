@@ -84,7 +84,7 @@ function heatTable(a, dimKey) {
     const al = Math.min(1, d / 0.4);
     return `<td style="--a:${Math.round(al * 85)}%" class="heatmap__cell${al > 0.55 ? ' heatmap__cell--hot' : ''} chart__hit" ${tip(`${r.label} · step ${s + 1} ${cleanStep(a.steps[s].name)}: ${P1(d)} drop rate (${r.reach[s].toLocaleString()} reached)`)}>${P0(d)}</td>`;
   }).join('')}<td><strong>${P0(r.completion)}</strong></td></tr>`).join('');
-  return `<div class="analytics__scroll"><table class="heatmap">${head}${rows}</table></div>`;
+  return `<div class="analytics__scroll scroll-fade"><table class="heatmap">${head}${rows}</table></div>`;
 }
 
 export function fixTable(f) {

@@ -116,8 +116,6 @@
     justify-content: space-between;
     align-items: center;
     flex-wrap: wrap;
-    padding-bottom: var(--space-4);
-    border-bottom: 1px solid rgb(var(--border-subtle));
   }
 
   /* Metric card (KPI / stat tile) */
@@ -700,8 +698,8 @@
 
   .funnel__item {
     border-radius: var(--radius-md);
-    background: rgb(var(--bg-subtle));
-    border: 1px solid rgb(var(--border-subtle));
+    background: rgba(var(--action-primary) / 0.05);
+    border: 1px solid rgb(var(--action-primary));
     border-left: 3px solid rgb(var(--action-primary));
     overflow: hidden;
   }
@@ -1045,6 +1043,28 @@
     font-weight: 500;
   }
 
+  .scroll-fade {
+  overflow-x: auto;
+  scrollbar-width: thin;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - var(--fade-size)),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0,
+      #000 calc(100% - var(--fade-size)),
+      transparent 100%
+    );
+  }
+
+  .scroll-fade.is-at-end {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
   /* Responsive breakpoints: 768px (tablet) and 640px (phone); see tokens.css */
   @media (max-width: 768px) {
     .dossier,
@@ -1112,6 +1132,7 @@
   .tabs__item {
     display: inline-flex;
     align-items: stretch;
+    text-wrap: nowrap;
     border-bottom: 3px solid transparent;
     border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   }

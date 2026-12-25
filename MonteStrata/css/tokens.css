@@ -50,6 +50,7 @@
     /* Sizing */
     --control-h: 38px;
     --control-h-sm: 34px;
+    --fade-size: 32px;
     --page-max: 1120px;
 
     /* Motion */
