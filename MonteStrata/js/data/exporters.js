@@ -92,7 +92,7 @@ export function runToCsvs(report, cfg = {}) {
   add('Setup', 'Connectivity', ov.connectivity && ov.connectivity !== 'inherit' ? ov.connectivity : 'Persona default');
   add('Setup', 'Time pressure', ov.timePressure && ov.timePressure !== 'inherit' ? ov.timePressure : 'Persona default');
   add('Setup', 'Responsive design', scenarioModeLabel(report.scenario.steps, ov, false), report.scenario.steps.map((st) => `${st.label}: ${RESPONSIVE_MODES[stepMode(st, ov)]}`).join(' > '));
-  add('Setup', 'Random seed', a.seed, 'Re-running with this seed and the same cohort reproduces the numbers');
+  add('Setup', 'Random seed', a.seed, 'Typing this seed into Setup with the same settings reproduces these numbers');
   add('Setup', 'Exported on', new Date().toISOString());
 
   add('Outcomes (% of cohort)', 'Completed', pct(a.completion), `95% CI ${pct(a.ci[0])} to ${pct(a.ci[1])}`);

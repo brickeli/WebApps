@@ -3,59 +3,66 @@ import { createTailAwareSampler, sampleInt } from './sampler.js';
 import { DISTRIBUTIONS, getConditionalWeights } from '../data/distributions.js';
 import { generateName } from '../data/narratives.js';
 
-function resolveAttribute(path, weightMap, locks, outlierFactor) {
+function resolveAttribute(path, weightMap, locks, outlierFactor, rng = Math.random) {
   if (Object.hasOwn(locks, path) && locks[path] !== null && locks[path] !== undefined) {
     return locks[path];
   }
   const sampler = createTailAwareSampler(weightMap);
-  return sampler.sample(outlierFactor);
+  return sampler.sample(outlierFactor, rng);
 }
 
-export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
+/** rng: any () => [0,1) source. A seeded stream makes the whole persona reproducible; the default is Math.random. */
+export function generatePersona({ outlierFactor = 1.0, locks = {}, rng = Math.random } = {}) {
   const { demographics, ecosystem, behavior, situation } = DISTRIBUTIONS;
 
   // 1. Demographics
-  const ageGroup = resolveAttribute('demographics.ageGroup', demographics.ageGroup, locks, outlierFactor);
-  const age = locks['demographics.age'] ?? sampleAgeFromBracket(ageGroup);
-  const gender = resolveAttribute('demographics.gender', demographics.gender, locks, outlierFactor);
-  const nationality = resolveAttribute('demographics.nationality', demographics.nationality, locks, outlierFactor);
-  const religion = resolveAttribute('demographics.religion', demographics.religion, locks, outlierFactor);
+  const ageGroup = resolveAttribute('demographics.ageGroup', demographics.ageGroup, locks, outlierFactor, rng);
+  const age = locks['demographics.age'] ?? sampleAgeFromBracket(ageGroup, rng);
+  const gender = resolveAttribute('demographics.gender', demographics.gender, locks, outlierFactor, rng);
+  const nationality = resolveAttribute('demographics.nationality', demographics.nationality, locks, outlierFactor, rng);
+  const religion = resolveAttribute('demographics.religion', demographics.religion, locks, outlierFactor, rng);
   const raceEthnicity = resolveAttribute(
     'demographics.raceEthnicity',
     getConditionalWeights('raceEthnicity', { nationality }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
   const primaryLanguage = resolveAttribute(
     'demographics.primaryLanguage',
     demographics.primaryLanguage,
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
 
   const occupation = resolveAttribute(
     'demographics.occupation',
     getConditionalWeights('occupation', { ageGroup }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
   const educationLevel = resolveAttribute(
     'demographics.educationLevel',
     getConditionalWeights('educationLevel', { ageGroup, occupation }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
   const salaryRange = resolveAttribute(
     'demographics.salaryRange',
     getConditionalWeights('salaryRange', { ageGroup, educationLevel, occupation }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
   const primaryPriority = resolveAttribute(
     'demographics.primaryPriority',
     getConditionalWeights('priorities', { ageGroup }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
 
   // 2. Ecosystem & Situational Context
@@ -63,46 +70,50 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
     'ecosystem.techSavviness',
     getConditionalWeights('techSavviness', { ageGroup, occupation }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
   const deviceCtx = { ageGroup, salaryRange, techSavviness, occupation };
-  let computerType = resolveAttribute('ecosystem.computerType', getConditionalWeights('computerType', deviceCtx), locks, outlierFactor);
-  let mobileDevice = resolveAttribute('ecosystem.mobileDevice', getConditionalWeights('mobileDevice', deviceCtx), locks, outlierFactor);
+  let computerType = resolveAttribute('ecosystem.computerType', getConditionalWeights('computerType', deviceCtx), locks, outlierFactor, rng);
+  let mobileDevice = resolveAttribute('ecosystem.mobileDevice', getConditionalWeights('mobileDevice', deviceCtx), locks, outlierFactor, rng);
   // Everyone has at least one device; a missing one makes the other the primary.
   if (computerType === 'None' && mobileDevice === 'None') mobileDevice = 'Mid-range Smartphone / 390px';
   const primaryDevice = computerType === 'None' ? 'Mobile Device'
     : mobileDevice === 'None' ? 'Computer'
-      : resolveAttribute('ecosystem.primaryDevice', getConditionalWeights('primaryDevice', deviceCtx), locks, outlierFactor);
+      : resolveAttribute('ecosystem.primaryDevice', getConditionalWeights('primaryDevice', deviceCtx), locks, outlierFactor, rng);
 
-  const household = resolveAttribute('context.household', situation.household, locks, outlierFactor);
-  const bandwidth = resolveAttribute('context.bandwidth', situation.bandwidth, locks, outlierFactor);
-  const environment = resolveAttribute('context.environment', situation.environment, locks, outlierFactor);
-  const postureHands = resolveAttribute('context.postureHands', situation.postureHands, locks, outlierFactor);
-  const devicePrivacy = resolveAttribute('context.devicePrivacy', situation.devicePrivacy, locks, outlierFactor);
+  const household = resolveAttribute('context.household', situation.household, locks, outlierFactor, rng);
+  const bandwidth = resolveAttribute('context.bandwidth', situation.bandwidth, locks, outlierFactor, rng);
+  const environment = resolveAttribute('context.environment', situation.environment, locks, outlierFactor, rng);
+  const postureHands = resolveAttribute('context.postureHands', situation.postureHands, locks, outlierFactor, rng);
+  const devicePrivacy = resolveAttribute('context.devicePrivacy', situation.devicePrivacy, locks, outlierFactor, rng);
 
   const connectivity = resolveAttribute(
     'ecosystem.connectivity',
     getConditionalWeights('connectivity', { salaryRange, nationality, environment }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
 
   // 3. Accessibility & Cognitive Load
   // Vision, hearing and motor are sampled independently (each from age / sex / race), so any combination can occur.
-  const vision = resolveAttribute('accessibility.vision', getConditionalWeights('vision', { ageGroup, gender, raceEthnicity }), locks, outlierFactor);
-  const hearing = resolveAttribute('accessibility.hearing', getConditionalWeights('hearing', { ageGroup, gender, raceEthnicity }), locks, outlierFactor);
-  const motor = resolveAttribute('accessibility.motor', getConditionalWeights('motor', { ageGroup, gender, raceEthnicity }), locks, outlierFactor);
+  const vision = resolveAttribute('accessibility.vision', getConditionalWeights('vision', { ageGroup, gender, raceEthnicity }), locks, outlierFactor, rng);
+  const hearing = resolveAttribute('accessibility.hearing', getConditionalWeights('hearing', { ageGroup, gender, raceEthnicity }), locks, outlierFactor, rng);
+  const motor = resolveAttribute('accessibility.motor', getConditionalWeights('motor', { ageGroup, gender, raceEthnicity }), locks, outlierFactor, rng);
   const cognitiveLoad = resolveAttribute(
     'accessibility.cognitiveLoad',
     getConditionalWeights('cognitiveLoad', { ageGroup, gender, raceEthnicity, bandwidth, household }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
   const assistiveTech = resolveAttribute(
     'accessibility.assistiveTech',
     getConditionalWeights('assistiveTech', { ageGroup, vision, motor, techSavviness }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
 
   // 4. Behavioral & Conditional Situational Drivers
@@ -110,15 +121,17 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
     'behavioral.painPoint',
     getConditionalWeights('painPoints', { vision, motor, connectivity }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
   const jtbd = resolveAttribute(
     'behavioral.jtbd',
     getConditionalWeights('jtbd', { ageGroup, techSavviness }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
-  const comparisonStyle = resolveAttribute('behavioral.comparisonStyle', behavior.comparisonStyle, locks, outlierFactor);
+  const comparisonStyle = resolveAttribute('behavioral.comparisonStyle', behavior.comparisonStyle, locks, outlierFactor, rng);
   const readingLevel = resolveAttribute(
     'behavioral.readingLevel',
     getConditionalWeights('readingLevel', {
@@ -128,60 +141,67 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
       primaryLanguage
     }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
-  const trustPosture = resolveAttribute('behavioral.trustPosture', behavior.trustPosture, locks, outlierFactor);
-  const adoptionTrigger = resolveAttribute('behavioral.adoptionTrigger', behavior.adoptionTrigger, locks, outlierFactor);
+  const trustPosture = resolveAttribute('behavioral.trustPosture', behavior.trustPosture, locks, outlierFactor, rng);
+  const adoptionTrigger = resolveAttribute('behavioral.adoptionTrigger', behavior.adoptionTrigger, locks, outlierFactor, rng);
   // One or two contact channels, e.g. "SMS / Text + Email" (a lock keeps whatever combination was locked).
   const channelWeights = getConditionalWeights('preferredChannel', { ageGroup, techSavviness });
-  let preferredChannel = resolveAttribute('ecosystem.preferredChannel', channelWeights, locks, outlierFactor);
-  if (!Object.hasOwn(locks, 'ecosystem.preferredChannel') && Math.random() < 0.55) {
+  let preferredChannel = resolveAttribute('ecosystem.preferredChannel', channelWeights, locks, outlierFactor, rng);
+  if (!Object.hasOwn(locks, 'ecosystem.preferredChannel') && rng() < 0.55) {
     const rest = Object.fromEntries(Object.entries(channelWeights).filter(([k]) => k !== preferredChannel));
-    preferredChannel = `${preferredChannel} + ${resolveAttribute('ecosystem.preferredChannel#2', rest, {}, outlierFactor)}`;
+    preferredChannel = `${preferredChannel} + ${resolveAttribute('ecosystem.preferredChannel#2', rest, {}, outlierFactor, rng)}`;
   }
-  const errorRecovery = resolveAttribute('behavioral.errorRecovery', behavior.errorRecovery, locks, outlierFactor);
+  const errorRecovery = resolveAttribute('behavioral.errorRecovery', behavior.errorRecovery, locks, outlierFactor, rng);
   const onboardingPatience = resolveAttribute(
     'behavioral.onboardingPatience',
     behavior.onboardingPatience,
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
   const commitmentCaution = resolveAttribute(
     'behavioral.commitmentCaution',
     behavior.commitmentCaution,
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
   const notificationTolerance = resolveAttribute(
     'behavioral.notificationTolerance',
     behavior.notificationTolerance,
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
 
   const interruptions = resolveAttribute(
     'context.interruptions',
     getConditionalWeights('interruptions', { household, bandwidth, occupation }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
   const timePressure = resolveAttribute(
     'context.timePressure',
     getConditionalWeights('timePressure', { bandwidth }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
   const lightingGlare = resolveAttribute(
     'context.lightingGlare',
     getConditionalWeights('lightingGlare', { environment, bandwidth }),
     locks,
-    outlierFactor
+    outlierFactor,
+    rng
   );
 
-  const fullName = locks['demographics.fullName'] ?? generateName();
+  const fullName = locks['demographics.fullName'] ?? generateName(rng);
 
   return {
-    id: `prs_${Math.random().toString(36).slice(2, 8)}`,
+    id: `prs_${Math.floor(rng() * 36 ** 6).toString(36).padStart(6, '0')}`,
     meta: {
       outlierFactor,
       lockedFields: Object.keys(locks)
@@ -242,7 +262,7 @@ export function generatePersona({ outlierFactor = 1.0, locks = {} } = {}) {
   };
 }
 
-function sampleAgeFromBracket(bracket) {
+function sampleAgeFromBracket(bracket, rng = Math.random) {
   const ranges = {
     '18-29': [18, 29],
     '30-49': [30, 49],
@@ -250,5 +270,5 @@ function sampleAgeFromBracket(bracket) {
     '65+': [65, 86]
   };
   const [min, max] = ranges[bracket] || [25, 45];
-  return sampleInt(min, max);
+  return sampleInt(min, max, rng);
 }

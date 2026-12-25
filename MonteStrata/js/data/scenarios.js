@@ -170,22 +170,3 @@ export const SCENARIO_PRESETS = {
     ]
   }
 };
-
-export function applyScenarioOverrides(scenario, overrides = {}) {
-  const minContrastOverride =
-    overrides.minContrastRatio != null ? Number(overrides.minContrastRatio) : null;
-  const minTapTargetOverride =
-    overrides.minTapTargetPx != null ? Number(overrides.minTapTargetPx) : null;
-  const offlineResilience = Boolean(overrides.offlineResilience);
-
-  return {
-    ...scenario,
-    requiresStableConnection: offlineResilience ? false : Boolean(scenario.requiresStableConnection),
-    offlineResilience,
-    steps: (scenario.steps || []).map((step) => ({
-      ...step,
-      minContrastRatio: minContrastOverride ?? step.minContrastRatio,
-      minTapTargetPx: minTapTargetOverride ?? step.minTapTargetPx
-    }))
-  };
-}

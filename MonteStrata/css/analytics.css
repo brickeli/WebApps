@@ -26,7 +26,6 @@
   .analytics svg text { fill: rgb(var(--text-secondary)); font-size: 11px; }
   .analytics svg .chart__ink { fill: rgb(var(--text-primary)); }
   .chart__bar { fill: rgb(var(--accent-color)); opacity: 0.85; }
-  .chart__bar--neg { fill: rgb(var(--status-fail)); opacity: 0.85; }
   .chart__bar--drop { fill: rgb(var(--status-drop)); opacity: 0.9; }
   .chart__axis { stroke: rgb(var(--border-subtle)); }
   .chart__mark { stroke: rgb(var(--status-warning)); stroke-dasharray: 4 3; }
@@ -36,8 +35,6 @@
   .analytics__panel > .note--panel { margin-top: auto; }
   .chart-fill { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: var(--space-1); padding-bottom: var(--space-2); }
   .chart-list { display: grid; gap: var(--space-1); margin-bottom: var(--space-2); }
-
-  .error--panel { justify-content: space-between; }
 
   /* Hover / focus targets */
   .chart__hit { cursor: default; outline-offset: 2px; transition: filter var(--transition-base); }
@@ -55,7 +52,6 @@
 
   /* Outcome split (clean finish / retried / left without failing / failed) */
   .legend--sm { font-size: var(--text-xs); gap: var(--space-3); margin-bottom: var(--space-2); }
-  #an-err-split .chart-list { max-height: 340px; overflow-y: auto; padding-right: var(--space-1); }
   .split-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label val" "bar bar"; gap: var(--space-1) var(--space-3); align-items: end; }
   .split-row__label { grid-area: label; font-size: var(--text-base); font-weight: 500; color: rgb(var(--text-primary)); }
   .split-row__label small { display: block; color: rgb(var(--text-secondary)); font-size: var(--text-xs); font-weight: 400; }

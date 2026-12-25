@@ -4,29 +4,8 @@
 
 export const NO_DEVICE = 'None';
 
-export const COMPUTER_TYPES = [
-  'Dual-Monitor Desktop / 2560px',
-  'Desktop / 1920px',
-  '15" Laptop / 1440px',
-  '13" Laptop / 1280px',
-  'Budget Laptop / 1366px',
-  NO_DEVICE
-];
-
-export const MOBILE_DEVICES = [
-  'Flagship Smartphone / 430px',
-  'Mid-range Smartphone / 390px',
-  'Budget Smartphone / 360px',
-  'Small Budget Smartphone / 320px',
-  'Tablet / 820px',
-  'Large Tablet / 1024px',
-  NO_DEVICE
-];
-
 export const PRIMARY_COMPUTER = 'Computer';
 export const PRIMARY_MOBILE = 'Mobile Device';
-
-export const CHANNELS = ['SMS / Text', 'Email', 'Push Notifications', 'Postal Mail'];
 
 /** Parses a device label into { label, width, kind, budget } or null for "None" / empty. */
 export function parseDevice(label) {

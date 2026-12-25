@@ -43,6 +43,9 @@ function pctile(sorted, q) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (x - lo);
 }
 
+export const MAX_SEED = 2 ** 31 - 1;
+export const newSeed = () => Math.floor(Math.random() * (MAX_SEED + 1));
+
 /** Core loop shared by the main run and the what-if variants. */
 function simulateCohort({ rawPersonas, effScenario, overrides, seed, maxAttempts, detail }) {
   const steps = normalizeSteps(effScenario);
@@ -73,14 +76,19 @@ function toOutcomePcts(stats) {
 }
 
 export function runMonteCarloCohort({ iterations = 1000, outlierFactor = 1.0, locks = {}, overrides = {}, scenario, seed, maxAttempts = 3, personas = null, modeLabel = '' }) {
-  seed = seed ?? ((Math.random() * 2 ** 31) | 0);
+  // Input checks: fail loudly instead of quietly simulating a default step or returning NaN
+  const fixedCohort = Array.isArray(personas) && personas.length > 0;
+  if (!scenario || !Array.isArray(scenario.steps) || scenario.steps.length === 0) throw new Error('This use case needs at least one step before it can be simulated.');
+  if (!fixedCohort && !(Number.isInteger(iterations) && iterations >= 1)) throw new Error('Testing size must be a whole number of at least 1.');
+  if (seed !== undefined && seed !== null && !(Number.isInteger(seed) && seed >= 0 && seed <= MAX_SEED)) throw new Error(`Seed must be a whole number from 0 to ${MAX_SEED.toLocaleString('en-US')}.`);
+  seed = seed ?? newSeed();
   const effScenario = applyDesignOverrides(scenario, overrides);
   // personas given => fixed cohort cycled to the requested size; otherwise sample (honoring any locks)
   const fixed = Array.isArray(personas) && personas.length > 0;
   if (fixed) iterations = Math.max(iterations, personas.length);
   const rawPersonas = fixed
     ? Array.from({ length: iterations }, (_, i) => personas[i % personas.length])
-    : Array.from({ length: iterations }, () => generatePersona({ outlierFactor, locks }));
+    : Array.from({ length: iterations }, (_, i) => generatePersona({ outlierFactor, locks, rng: mulberry32(hash(seed, i, 11, 5)) })); // one stream per persona: the same seed rebuilds the same cohort
   const dims = fixed ? [PERSONA_DIMENSION, ...SEGMENT_DIMENSIONS] : SEGMENT_DIMENSIONS;
   const sim = simulateCohort({ rawPersonas, effScenario, overrides, seed, maxAttempts, detail: true });
   const { steps, n } = sim, m = steps.length;
@@ -134,7 +142,7 @@ export function runMonteCarloCohort({ iterations = 1000, outlierFactor = 1.0, lo
       new Set(run.failCauses.filter((c) => c.step === stop).map((c) => c.reason)).forEach((c) => bump(causeCounts, c));
       if (run.dropReason && !run.failCauses.length) bump(causeCounts, run.dropReason);
       if (sampleFailures.length < 3) {
-        persona.narrative = buildNarrative(persona);
+        persona.narrative = buildNarrative(persona, mulberry32(hash(seed, i, 13, 9)));
         const reasons = [...new Set([...run.stepReasons.flat(), ...run.flowReasons, ...(run.dropReason ? [`${formatStepTag(steps[stop], stop)} — ${run.dropReason}`] : [])])];
         sampleFailures.push({ persona, reasons, failedAtStep: label });
       }

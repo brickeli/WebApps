@@ -8,7 +8,7 @@ import { renderAnalytics } from './ui/analytics.js';
 import { renderFixLab } from './ui/fixLab.js';
 import { initResultTabs } from './ui/resultTabs.js';
 import { initSimMode, getSimModeConfig } from './ui/simMode.js';
-import { initSetup, getSetupConfig } from './ui/setup.js';
+import { initSetup, getSetupConfig, validateSeedField } from './ui/setup.js';
 import { initSettings, syncScrollFade } from './ui/settings.js';
 import { initSidebar } from './ui/sidebar.js';
 import { initExportMenu } from './ui/exportMenu.js';
@@ -42,21 +42,27 @@ function showScreen(name) {
 }
 
 function readConfig() {
+  const seedCheck = validateSeedField();
+  if (seedCheck.error) { announce(seedCheck.error); $('sim-seed')?.focus(); return { error: seedCheck.error }; }
   const modeCfg = getSimModeConfig();
   if (modeCfg.error) { announce(modeCfg.error); return { error: modeCfg.error }; }
   return { ...getSetupConfig(), modeCfg };
 }
 
 function execute(cfg) {
-  const { scenario, iterations, outlierFactor, overrides, modeCfg, maxAttempts } = cfg;
+  const { scenario, iterations, outlierFactor, overrides, modeCfg, maxAttempts, seed } = cfg;
   const report = runMonteCarloCohort({
-    iterations, outlierFactor, overrides, scenario, maxAttempts,
+    iterations, outlierFactor, overrides, scenario, maxAttempts, seed,
     locks: modeCfg.locks, personas: modeCfg.personas, modeLabel: modeCfg.label
   });
   lastRun = { cfg, report };
 
   $('results-context').textContent =
     `${report.scenarioName} · ${report.iterations.toLocaleString()} simulated users · ${modeCfg.label || 'Standard simulation'} · ${maxAttempts} ${maxAttempts === 1 ? 'try' : 'tries'} per step · ${scenarioModeLabel(report.scenario.steps, report.overrides)}`;
+  const seedSetByUser = seed !== undefined;
+  $('results-seed-value').textContent = String(report.analytics.seed);
+  $('results-seed-kind').textContent = seedSetByUser ? '\u00b7 Set Seed \u00b7' : '\u00b7 Random Seed \u00b7';
+  setRerunLocked(seedSetByUser);
   renderStressTestResults(report, { onInspectFailure: handleInspectFailure });
   renderAnalytics(report);
   renderFixLab(report);
@@ -64,21 +70,59 @@ function execute(cfg) {
   announce(`Simulated ${report.iterations} personas for ${report.scenarioName}: ${report.rates.pass}% passed, ${report.rates.friction}% friction, ${report.rates.fail}% failed.`);
 }
 
+/** A run from a typed seed always gives the same numbers, so Run Again is greyed out (kept focusable so its tooltip can explain why). */
+function setRerunLocked(locked) {
+  const btn = $('rerun-btn');
+  btn.setAttribute('aria-disabled', locked ? 'true' : 'false');
+  btn.classList.toggle('is-locked', locked);
+}
+
+function showRunError(msg) {
+  const el = $('run-error');
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+
 function runFromSetup() {
+  showRunError('');
   const cfg = readConfig();
   if (cfg.error) return;
   const btn = $('run-stress-btn');
   const idle = btn.innerHTML;
   btn.disabled = true; btn.textContent = 'Running…';
-  setTimeout(() => { try { execute(cfg); } finally { btn.disabled = false; btn.innerHTML = idle; } }, 20);
+  setTimeout(() => {
+    try { execute(cfg); }
+    catch (err) { showRunError(err.message); announce(err.message); }
+    finally { btn.disabled = false; btn.innerHTML = idle; }
+  }, 20);
 }
 
 function rerun() {
-  if (!lastRun) return;
+  if (!lastRun || $('rerun-btn').getAttribute('aria-disabled') === 'true') return;
   const btn = $('rerun-btn');
-  btn.disabled = true; btn.textContent = 'Re-running…';
-  // Same experiment, fresh random cohort. Saved-persona cohorts are fixed, so only the attempts vary.
-  setTimeout(() => { try { execute(lastRun.cfg); } finally { btn.disabled = false; btn.textContent = 'Re-run'; } }, 20);
+  const idle = btn.innerHTML;
+  btn.disabled = true; btn.textContent = 'Running…';
+  // Same experiment, fresh random cohort (no seed was typed). Saved-persona cohorts are fixed, so only the attempts vary.
+  setTimeout(() => {
+    try { execute(lastRun.cfg); }
+    catch (err) { announce(err.message); }
+    finally { btn.disabled = false; btn.innerHTML = idle; }
+  }, 20);
+}
+
+function initCopySeed() {
+  const btn = $('copy-seed-btn');
+  btn.addEventListener('click', async () => {
+    const seed = $('results-seed-value').textContent;
+    try { await navigator.clipboard.writeText(seed); } catch (_) {
+      const t = document.createElement('textarea'); t.value = seed; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); } catch (__) {} t.remove();
+    }
+    const idle = btn.textContent;
+    btn.textContent = 'Copied';
+    announce(`Seed ${seed} copied.`);
+    setTimeout(() => { btn.textContent = idle; }, 1500);
+  });
 }
 
 function initExport() {
@@ -93,6 +137,7 @@ function initExport() {
 
 function init() {
   initExport();
+  initCopySeed();
   initSettings();
   initSidebar();
   initResultTabs();
@@ -101,7 +146,7 @@ function init() {
 
   $('run-stress-btn').addEventListener('click', runFromSetup);
   $('rerun-btn').addEventListener('click', rerun);
-  $('edit-setup-btn').addEventListener('click', () => showScreen('setup'));
+  initExportMenu($('run-menu'), (name) => { if (name === 'edit-setup') showScreen('setup'); });
   $('back-to-results-btn').addEventListener('click', () => showScreen('results'));
   showScreen('setup');
 }

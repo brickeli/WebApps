@@ -131,6 +131,15 @@
                 <option value="10000">10,000</option>
               </select>
             </label>
+            <div class="field field--compact">
+              <label for="sim-seed">Seed</label>
+              <div class="seed__control">
+                <input id="sim-seed" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Random" aria-describedby="sim-seed-hint sim-seed-error" />
+                <button id="sim-seed-new" type="button" class="btn btn--secondary seed__new">Set</button>
+              </div>
+              <small id="sim-seed-hint">Leave blank for random. A seed repeats the same run.</small>
+              <small id="sim-seed-error" class="field__error" role="alert" hidden></small>
+            </div>
           </div>
           <div id="sim-mode-detail" aria-live="polite"></div>
         </section>
@@ -147,6 +156,7 @@
           <div>
             <h1 id="results-heading" class="page-head__title" tabindex="-1">Simulation Results</h1>
             <p id="results-context" class="note"></p>
+            <p class="note results__seed">Seed <strong id="results-seed-value"></strong> <span id="results-seed-kind"></span> <button id="copy-seed-btn" type="button" class="link-btn">Copy</button></p>
           </div>
           <div class="results__actions">
             <details id="export-menu" class="export-menu">
@@ -158,8 +168,19 @@
                 <button type="button" class="export-menu__item" data-export="all" data-icon="download">All Three Files</button>
               </div>
             </details>
-            <button id="edit-setup-btn" type="button" class="btn btn--secondary icon-btn" data-icon="edit">Edit Setup</button>
-            <button id="rerun-btn" type="button" class="btn btn--primary icon-btn" data-icon="play">Run Again</button>
+
+            <div class="split-btn">
+              <span class="rerun">
+              <button id="rerun-btn" type="button" class="btn btn--primary icon-btn" data-icon="play" aria-describedby="rerun-tip">Run Again</button>
+              <span id="rerun-tip" class="rerun__tip" role="tooltip">Running again from a specific seed produces the same results. Open the menu and choose Edit Setup to change the seed or clear it for a new random cohort.</span>
+              </span>
+              <details id="run-menu" class="export-menu split-btn__menu">
+                <summary class="btn btn--primary" aria-label="More run options" data-icon="chevron"></summary>
+                <div class="export-menu__panel" role="group" aria-label="More run options">
+                  <button id="edit-setup-btn" type="button" class="export-menu__item icon-btn" data-icon="edit" data-export="edit-setup">Edit Setup</button>
+                </div>
+              </details>
+            </div>
           </div>
         </div>
         <div class="inner-wrap results">
@@ -198,6 +219,7 @@
     </main>
     <nav id="setup-actions" class="persona-gen" aria-label="Simulation controls">
       <div class="inner-wrap persona-gen__row">
+        <p id="run-error" class="run-error" role="alert" hidden></p>
         <div class="persona-gen__controls">
           <div class="variation">
             <label class="variation__label" for="outlier-slider">Variation <span>(outlier &lambda; = <strong id="outlier-value">1.0</strong>)</span></label>

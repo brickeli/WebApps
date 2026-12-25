@@ -6,6 +6,7 @@ import { ICON } from './icons.js';
 import { COMPLEXITY_LEVELS, READABILITY_LEVELS, DEFAULT_TEXT_PX, blankScenario, blankStep, cloneScenario, sanitizeScenario, loadCustomScenarios, saveCustomScenarios } from '../data/customScenarios.js';
 import { scenarioModeLabel } from '../engine/responsive.js';
 import { h } from './dom.js';
+import { MAX_SEED, newSeed } from '../engine/monteCarloV2.js';
 
 const state = {
   customs: loadCustomScenarios(),
@@ -270,6 +271,12 @@ function whoLabel() {
   return `${n} Random personas`;
 }
 
+function seedLabel() {
+  const r = readSeedField();
+  if (r.error) return 'Not a valid seed yet';
+  return r.seed === undefined ? 'Random (shown after the run)' : r.seed.toLocaleString('en-US');
+}
+
 function renderSummary() {
   const box = $('scenario-summary');
   if (!box || !state.draft) return;
@@ -284,7 +291,8 @@ function renderSummary() {
       fact('Scenario Steps', `${steps.length}${custom ? ` · ${custom} with custom conditions` : ''}`),
       fact('Responsive Design', scenarioModeLabel(steps, {})),
       fact('Testing Sample', whoLabel()),
-      fact('Retry Attempts', `${tries} ${tries === 1 ? 'Try' : 'Tries'} per step`)),
+      fact('Retry Attempts', `${tries} ${tries === 1 ? 'Try' : 'Tries'} per step`),
+      fact('Seed', seedLabel())),
     h('ol', { class: 'summary__steps' }, steps.map((st, i) => h('li', {},
       h('span', { class: 'summary__num', 'aria-hidden': 'true' }, String(i + 1)),
       h('span', {}, String(st.label || '').replace(/^\s*\d+\.\s*/, '') || `Step ${i + 1}`),
@@ -293,6 +301,11 @@ function renderSummary() {
 
 // ---------------------------------------------------------------- public api
 export function initSetup() {
+  const seedInput = $('sim-seed');
+  if (seedInput) {
+    seedInput.addEventListener('input', () => { validateSeedField(); renderSummary(); });
+    $('sim-seed-new')?.addEventListener('click', () => { seedInput.value = String(newSeed()); validateSeedField(); renderSummary(); seedInput.focus(); });
+  }
   selectScenario(presets()[0].id);
   const slider = $('outlier-slider'), valEl = $('outlier-value');
   if (slider && valEl) {
@@ -312,11 +325,30 @@ export function initSetup() {
 }
 
 /** Everything a run needs from the Setup screen (mode/locks/saved personas are read by simMode.js). */
+const SEED_HELP = `Enter a whole number from 0 to ${MAX_SEED.toLocaleString('en-US')}, or leave it blank for a random cohort.`;
+
+/** Reads the Seed field: blank = random, otherwise a whole number. */
+export function readSeedField() {
+  const raw = ($('sim-seed')?.value ?? '').replace(/[,\s_]/g, '');
+  if (raw === '') return { seed: undefined };
+  if (!/^\d+$/.test(raw) || Number(raw) > MAX_SEED) return { error: SEED_HELP };
+  return { seed: Number(raw) };
+}
+
+/** Same as readSeedField, and shows or clears the inline error. */
+export function validateSeedField() {
+  const r = readSeedField(), err = $('sim-seed-error'), input = $('sim-seed');
+  if (err) { err.textContent = r.error || ''; err.hidden = !r.error; }
+  if (input) { if (r.error) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); }
+  return r;
+}
+
 export function getSetupConfig() {
   const scenario = sanitizeScenario(state.draft);
   return {
     scenario,
     scenarioLabel: scenario.name,
+    seed: readSeedField().seed,
     iterations: Math.round(num($('cohort-size-select')?.value, 1000)),
     outlierFactor: num($('outlier-slider')?.value, 1),
     maxAttempts: Math.min(5, Math.max(1, Math.round(num($('retry-attempts')?.value, 3)))),

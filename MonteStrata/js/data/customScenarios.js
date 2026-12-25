@@ -25,11 +25,11 @@ export const READABILITY_LEVELS = [
 export const DEFAULT_TEXT_PX = 14;
 
 export const COMPLEXITY_LEVELS = [
-  [1, 'Trivial'],
-  [2, 'Simple'],
-  [3, 'Moderate'],
-  [4, 'Demanding'],
-  [5, 'Very complex']
+  [1, '1 · Trivial'],
+  [2, '2 · Simple'],
+  [3, '3 · Moderate'],
+  [4, '4 · Demanding'],
+  [5, '5 · Very complex']
 ];
 
 const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
