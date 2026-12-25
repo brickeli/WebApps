@@ -21,7 +21,7 @@
 
   .setup__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3) var(--space-4); }
   .setup__head .page-head__title { margin-bottom: var(--space-2); }
-  .setup__head .note { margin: 0; max-width: 720px; font-size: var(--text-base); }
+  .setup__head .note { margin: 0; max-width: 420px; font-size: var(--text-base); }
   .setup__head h1:focus, .results__bar h2:focus { outline: none; }
 
   /* Flat numbered sections separated by hairlines */
@@ -210,7 +210,7 @@
   .run-error[hidden] { display: none; }
 
   /* Results: seed line and the greyed-out Run Again (kept focusable so its tooltip is reachable by keyboard) */
-  #results-context { margin-bottom: 0; }
+  #results-context { max-width: 420px; margin-bottom: 0; }
   .results__seed { margin-top: var(--space-1); }
   .results__seed strong { color: rgb(var(--text-primary)); font-variant-numeric: tabular-nums; }
   .rerun { position: relative; display: inline-flex; }
