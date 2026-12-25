@@ -572,6 +572,7 @@
     line-height: 1.5;
     font-style: italic;
     font-weight: 600;
+    border-left: 3px solid rgb(var(--accent-color));
     padding: var(--space-4);
   }
 

@@ -7,7 +7,14 @@ const FIRST_NAMES = [
   'Amara', 'Jonas', 'Mei', 'Caleb', 'Farah', 'Tomas',
   'Zara', 'Rohan', 'Camila', 'Darius', 'Ingrid', 'Samir',
   'Beatriz', 'Malcolm', 'Ananya', 'Ewan', 'Yuki', 'Paloma',
-  'Julian', 'Noor', 'Kieran', 'Sora', 'Elena', 'Idris'
+  'Julian', 'Noor', 'Kieran', 'Sora', 'Elena', 'Idris',
+  'Simone', 'Arjun', 'Maeve', 'Rafael', 'Leila', 'Henrik',
+  'Naomi', 'Oscar', 'Talia', 'Cedric', 'Amina', 'Declan',
+  'Ji-Hoon', 'Bram', 'Rhea', 'Gideon', 'Catalina', 'Soren',
+  'Mirabel', 'Zayd', 'Freya', 'Ignacio', 'Keiko', 'Malik',
+  'Padma', 'Conor', 'Ximena', 'Grace', 'Astrid', 'Benoit',
+  'Divya', 'Luka', 'Carmen', 'Kofi', 'Salma', 'Hugo',
+  'Eleni', 'Mateus', 'Yael', 'Rory'
 ];
 
 const LAST_NAMES = [
@@ -17,7 +24,14 @@ const LAST_NAMES = [
   'Kim', 'Reyes', 'Dubois', 'Nair', 'Rossi', 'Mensah',
   'Bergstrom', 'Al-Mansoor', 'Castro', 'Park', 'Foster', 'Szymanski',
   'Cruz', 'Adebayo', 'Yamamoto', 'Silva', 'Bianchi', 'Ibrahim',
-  'Murphy', 'Rao', 'Gomez', 'Vance', 'Solis', 'Chavez'
+  'Murphy', 'Rao', 'Gomez', 'Vance', 'Solis', 'Chavez',
+  'Petrov', 'Lin', 'Mendoza', 'Kulkarni', 'Nwosu', 'Holm',
+  'Castillo', 'Watanabe', 'Gallagher', 'Farooq', 'Hayes', 'Horvat',
+  'Ramos', 'Fujimoto', 'Doyle', 'Nassar', 'Choi', 'Espinoza',
+  'Laurent', 'Desai', 'Conti', 'Boateng', 'Soderberg', 'El-Amin',
+  'Peralta', 'Kang', 'Bauer', 'Dabrowski', 'Fernandes', 'Bakker',
+  'Mehta', 'Fraser', 'Valdez', 'Darwish', 'Quinn', 'Subramanian',
+  'Ortega', 'Lindholm', 'Cabrera', 'Osei'
 ];
 
 const QUOTES_BY_TECH = {
@@ -27,7 +41,9 @@ const QUOTES_BY_TECH = {
     'Show me the total and the next step before you ask me to confirm.',
     'If there is no confirmation message, I assume it did not go through.',
     'I would rather read two extra lines of explanation than guess wrong.',
-    'Please do not wipe my inputs just because one field had a typo.'
+    'Please do not wipe my inputs just because one field had a typo.',
+    'Let me review my edits before anything is final or sent.',
+    'If a timeout is coming, warn me before my draft disappears.'
   ],
   'Everyday Functional': [
     'Give me a straightforward flow and get out of my way.',
@@ -35,7 +51,9 @@ const QUOTES_BY_TECH = {
     'Just put the most common action where I expect it to be.',
     'I do not need a tour if the screen is clear, I will figure it out.',
     'Save my progress automatically so I can pick up later without hassle.',
-    'I just want to get the task done and move on with my day.'
+    'I just want to get the task done and move on with my day.',
+    'If the signal drops for a second, queue my change instead of failing.',
+    'Readable text and big enough buttons matter way more than clever layouts.'
   ],
   'Power User': [
     'Let me scan quickly, use keyboard shortcuts, and skip the fluff.',
@@ -43,7 +61,9 @@ const QUOTES_BY_TECH = {
     'Give me sane defaults, bulk actions, and zero unnecessary modals.',
     'If I have to click three times to reach a setting, it is buried too deep.',
     'Fast feedback and predictable layouts beat decorative animations every time.',
-    'Let me filter, sort, and jump straight to what I need.'
+    'Let me filter, sort, and jump straight to what I need.',
+    'Support paste, export, and undo so I do not waste cycles rebuilding state.',
+    'Keep dense tables scannable without forcing horizontal guesswork.'
   ]
 };
 
