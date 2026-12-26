@@ -1,7 +1,7 @@
 // js/ui/fixLab.js
 // Fix Impact tab: hand-tune design fixes (globally and per step), simulate them on the identical cohort
 // and random draws as the baseline run, and compare before/after.
-import { runWhatIf, runFixImpact, SEGMENT_DIMENSIONS } from '../engine/monteCarloV2.js';
+import { runWhatIf, runFixImpact } from '../engine/monteCarloV2.js';
 import { fixTable } from './analytics.js';
 import { h } from './dom.js';
 import { stepMode, scenarioModeLabel } from '../engine/responsive.js';
@@ -28,7 +28,7 @@ export function renderFixLab(report) {
   // ---- global controls ----
   const sliderRow = (key, label, min, max, step, dflt, unit, asBuilt) => {
     const on = h('input', { type: 'checkbox', id: `fx-${key}-on`, 'aria-label': `Apply ${label}` });
-    const rng = h('input', { type: 'range', id: `fx-${key}`, min, max, step, value: dflt, disabled: true });
+    const rng = h('input', { type: 'range', id: `fx-${key}`, min, max, step, value: dflt, disabled: true, 'aria-label': label });
     const out = h('output', { for: `fx-${key}` }, `${dflt}${unit}`);
     const sync = () => { rng.disabled = !on.checked; out.textContent = on.checked ? `${Number(rng.value)}${unit}` : 'As built'; };
     on.addEventListener('change', sync); rng.addEventListener('input', sync);
@@ -132,11 +132,11 @@ export function renderFixLab(report) {
   } }, 'Rank Individual Fixes'));
 
   root.replaceChildren(
-    h('h3', {}, 'Design Fix Lab'),
+    h('h2', { class: 'results__title' }, 'Design Fix Lab'),
     h('p', { class: 'note' }, 'Tune the design, then simulate it against the baseline. Both runs use the same simulated users and the same random draws, so any difference comes from your changes. Leave a control at “As built” to keep it unchanged.'),
     h('div', { class: 'fix-lab__presets', role: 'group', 'aria-label': 'Starting points' }, h('span', { class: 'note' }, 'Start from:'), presetBtns),
-    h('h4', {}, 'Across the whole flow'), globalBox,
-    h('h4', {}, 'Step by step'), h('p', { class: 'note' }, 'Blank values keep the step as built (shown as the placeholder). Step edits are applied on top of the settings above.'), stepTable,
+    h('h3', { class: 'subhead' }, 'Across the whole flow'), globalBox,
+    h('h3', { class: 'subhead' }, 'Step by step'), h('p', { class: 'note' }, 'Blank values keep the step as built (shown as the placeholder). Step edits are applied on top of the settings above.'), stepTable,
     h('div', { class: 'fix-lab__actions' }, simBtn, resetBtn),
     output,
     h('details', { class: 'fix-lab__rank' }, h('summary', {}, 'Which single fix helps most? (one change at a time)'), rankBox));
@@ -204,12 +204,12 @@ function renderOutput(box, r, changes) {
       metric('Failed or abandoned', P1(r.base.fail), P1(r.variant.fail), delta(d.fail, { lowerIsBetter: true })),
       metric('Errors per run', r.base.meanErrors.toFixed(2), r.variant.meanErrors.toFixed(2), delta(d.errors, { lowerIsBetter: true, fmt: (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(2)}` })),
       metric('Median time', fmtT(r.base.p50), fmtT(r.variant.p50), delta(d.p50, { lowerIsBetter: true, fmt: (x) => `${x >= 0 ? '+' : '−'}${Math.abs(Math.round(x))} s` }))),
-    h('h4', {}, 'Drop-off by step'),
+    h('h3', { class: 'subhead' }, 'Drop-off by step'),
     h('p', { class: 'note' }, 'Share of users who reach the step but leave there.'),
     h('div', { class: 'analytics__scroll scroll-fade' }, h('table', { class: 'data-table' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Step'), h('th', {}, 'Before'), h('th', {}, 'After'), h('th', {}, 'Change'))),
       h('tbody', {}, r.steps.map((s) => h('tr', {}, h('th', { scope: 'row' }, s.name), h('td', {}, P1(s.baseDrop)), h('td', {}, P1(s.varDrop)), h('td', {}, delta(s.varDrop - s.baseDrop, { lowerIsBetter: true }))))))),
-    h('h4', {}, 'Who benefits'),
+    h('h3', { class: 'subhead' }, 'Who benefits'),
     h('label', { class: 'analytics__select' }, 'Segment by ', segSelect), segTable,
     h('p', { class: 'note' }, `Simulated on ${r.n.toLocaleString()} users. Users who are fixed by one change can still fail later in the flow, so a step's drop-off can rise when more people reach it.`));
 }

@@ -20,7 +20,6 @@
   .heatmap td { text-align: center; padding: var(--space-2) var(--space-1); border-radius: var(--radius-sm); font-variant-numeric: tabular-nums; min-width: 100px; }
 
   .heatmap__cell { background: rgb(var(--status-fail) / var(--a, 0.15)); }
-  .heatmap__cell--hot { color: rgb(var(--accent-contrast)); }
   .heatmap__na { color: rgb(var(--text-secondary)); }
 
   .analytics svg text { fill: rgb(var(--text-secondary)); font-size: 11px; }
@@ -81,9 +80,6 @@
   .fix-row span { text-align: right; font-variant-numeric: tabular-nums; }
 
 
-  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-xs); margin: 0 var(--space-1) 0 var(--space-0); vertical-align: -1px; }
-  .swatch--ok { background: rgb(var(--accent-color)); }
-  .swatch--drop { background: rgb(var(--status-warning)); }
 
   /* Simulation Mode Selector */
   .mode-picker__list { margin: 0 0 var(--space-2); padding-left: var(--space-4); }

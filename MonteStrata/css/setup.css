@@ -211,6 +211,10 @@
 
   /* Results: seed line and the greyed-out Run Again (kept focusable so its tooltip is reachable by keyboard) */
   #results-context { max-width: 420px; margin-bottom: 0; }
+  /* Tab titles are h2 (under the page h1) but keep the old h3 look */
+  .results__title { font-size: var(--text-lg); line-height: 1.35; letter-spacing: -0.005em; }
+  /* Fix Impact subheadings are h3 (under the h2 tab title) but keep the old small-caps h4 look */
+  .subhead { margin: 0 0 var(--space-3); font-size: var(--text-sm); line-height: 1.35; letter-spacing: 0.03em; text-transform: uppercase; color: rgb(var(--text-secondary)); }
   .results__seed { margin-top: var(--space-1); }
   .results__seed strong { color: rgb(var(--text-primary)); font-variant-numeric: tabular-nums; }
   .rerun { position: relative; display: inline-flex; }

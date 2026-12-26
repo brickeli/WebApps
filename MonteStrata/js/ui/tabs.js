@@ -43,15 +43,13 @@ export function renderPersonaTabs({ livePersona, savedPersonas, activeTabId, onS
 
     const item = document.createElement('div');
     item.className = 'tabs__item';
-    item.setAttribute('role', 'presentation');
     item.dataset.active = String(isActive);
 
     const tab = document.createElement('button');
     tab.type = 'button';
     tab.id = `persona-tab-${tabId}`;
     tab.className = 'tabs__tab';
-    tab.setAttribute('role', 'tab');
-    tab.setAttribute('aria-selected', String(isActive));
+    if (isActive) tab.setAttribute('aria-current', 'true'); // plain buttons in a nav landmark, so no tab roles (the Save/Delete button sits beside each one)
     tab.title = `${name}, age ${persona.demographics.age}${saved ? '' : ' (not saved yet)'}`;
     tab.textContent = name;
     tab.addEventListener('click', () => onSelectTab(tabId));

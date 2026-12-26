@@ -91,17 +91,13 @@ function renderKeyValueList(entries, { locks = {}, onToggleLock, single = false 
     const row = document.createElement('div');
     row.className = 'meta__row';
 
-    const textGroup = document.createElement('div');
-    textGroup.className = 'meta__body';
-
     const dt = document.createElement('dt');
     dt.textContent = label;
 
     const dd = document.createElement('dd');
     dd.textContent = value || 'Unspecified';
 
-    textGroup.append(dt, dd);
-    row.append(textGroup);
+    row.append(dt, dd);
     row.dataset.locked = String(Boolean(lockKey && locks[lockKey]));
 
     if (lockKey && typeof onToggleLock === 'function') {
@@ -116,7 +112,7 @@ function renderKeyValueList(entries, { locks = {}, onToggleLock, single = false 
       );
       lockBtn.appendChild(createLockIcon(isLocked));
       lockBtn.addEventListener('click', () => onToggleLock(lockKey));
-      row.appendChild(lockBtn);
+      dd.appendChild(lockBtn); // a <dl> row may only hold dt/dd, so the button lives inside the dd
     }
 
     list.appendChild(row);

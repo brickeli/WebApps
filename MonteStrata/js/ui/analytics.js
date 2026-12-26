@@ -82,7 +82,7 @@ function heatTable(a, dimKey) {
   const rows = dim.rows.map((r) => `<tr><th scope="row">${esc(r.label)}<small>n=${r.n.toLocaleString()}</small></th>${r.dropRate.map((d, s) => {
     if (r.reach[s] < 15) return '<td class="heatmap__na">–</td>';
     const al = Math.min(1, d / 0.4);
-    return `<td style="--a:${Math.round(al * 85)}%" class="heatmap__cell${al > 0.55 ? ' heatmap__cell--hot' : ''} chart__hit" ${tip(`${r.label} · step ${s + 1} ${cleanStep(a.steps[s].name)}: ${P1(d)} drop rate (${r.reach[s].toLocaleString()} reached)`)}>${P0(d)}</td>`;
+    return `<td style="--a:${Math.round(al * 55)}%" class="heatmap__cell chart__hit" ${tip(`${r.label} · step ${s + 1} ${cleanStep(a.steps[s].name)}: ${P1(d)} drop rate (${r.reach[s].toLocaleString()} reached)`)}>${P0(d)}</td>`;
   }).join('')}<td><strong>${P0(r.completion)}</strong></td></tr>`).join('');
   return `<div class="analytics__scroll scroll-fade"><table class="heatmap">${head}${rows}</table></div>`;
 }
@@ -105,7 +105,7 @@ export function renderAnalytics(report) {
     .sort((x, y) => x.completion - y.completion)[0];
   const finishedAfter = a.completion - a.cleanPass;
   root.innerHTML = `
-    <h3>Process Metrics${report.modeLabel ? ` <small class="analytics__mode">${esc(report.modeLabel)}</small>` : ''}</h3>
+    <h2 class="results__title">Process Metrics${report.modeLabel ? ` <small class="analytics__mode">${esc(report.modeLabel)}</small>` : ''}</h2>
     <div class="analytics__kpis">
       <div class="metric metric--pass"><span class="eyebrow">Completion</span><strong class="metric__value">${P1(a.completion)}</strong><small>95% CI ${P1(a.ci[0])} – ${P1(a.ci[1])}</small></div>
       <div class="metric"><span class="eyebrow">Time on task (p50)</span><strong class="metric__value">${fmtT(a.time.p50)}</strong><small>p90 ${fmtT(a.time.p90)} · completed runs</small></div>

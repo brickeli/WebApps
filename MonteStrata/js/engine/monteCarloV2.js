@@ -5,7 +5,7 @@
 
 import { generatePersona } from './generator.js';
 import { deviceSetup, widthBand } from '../data/devices.js';
-import { stepMode, RESPONSIVE_MODES } from './responsive.js';
+import { stepMode } from './responsive.js';
 import { normalizeSteps, applyDesignOverrides, applyPersonaOverrides, formatStepTag } from './monteCarlo.js';
 import { buildNarrative } from '../data/narratives.js';
 import { deriveProfile, TRAIT_LABELS } from './traits.js';

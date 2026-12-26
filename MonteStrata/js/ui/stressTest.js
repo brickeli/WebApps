@@ -1,5 +1,4 @@
 // js/ui/stressTest.js
-import { ICON } from './icons.js';
 
 const DEMO_DIMENSIONS = [
   { key: 'assistiveTech', label: 'Assistive Tech' },
@@ -156,11 +155,6 @@ function buildSampleFailureButton({ persona, reasons = [], failedAtStep }, onIns
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'failures__btn';
-  btn.setAttribute(
-    'aria-label',
-    `Inspect ${persona.demographics.fullName} in Persona Generator`
-  );
-
   const content = document.createElement('span');
   content.className = 'failures__body';
 
@@ -200,7 +194,10 @@ function buildSampleFailureButton({ persona, reasons = [], failedAtStep }, onIns
 
   content.append(title, meta);
 
-  btn.append(content);
+  const hint = document.createElement('span');
+  hint.className = 'u-sr-only';
+  hint.textContent = '. Opens this persona in the Persona Generator.';
+  btn.append(content, hint);
   btn.addEventListener('click', () => onInspectFailure(persona));
 
   return btn;
@@ -215,7 +212,8 @@ export function renderStressTestResults(report, { onInspectFailure } = {}) {
   const summary = document.createElement('p');
   summary.className = 'results__summary';
 
-  const heading = document.createElement('h3');
+  const heading = document.createElement('h2');
+  heading.className = 'results__title';
   heading.textContent = 'Stress Test';
 
   if (report.modeLabel) {
