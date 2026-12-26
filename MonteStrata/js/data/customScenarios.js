@@ -17,9 +17,9 @@ export const RESPONSIVE_OPTIONS = [
 ];
 
 export const READABILITY_LEVELS = [
-  ['plain', 'Plain'],
-  ['standard', 'Standard'],
-  ['advanced', 'Advanced']
+  ['plain', '1 · Plain'],
+  ['standard', '2 · Standard'],
+  ['advanced', '3 · Advanced']
 ];
 
 export const DEFAULT_TEXT_PX = 14;

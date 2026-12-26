@@ -384,6 +384,84 @@
     .sidebar .settings__panel { top: calc(100% + var(--space-2)); bottom: auto; left: auto; right: 0; }
   }
 
+<<<<<<< HEAD
+  /* Phones: a top bar with a hamburger button; the menu itself is the same sidebar, slid in as a drawer */
+  .topbar, .scrim, .sidebar__close { display: none; }
+
+  @media (max-width: 640px) {
+    :root { --topbar-h: 56px; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 18;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      height: var(--topbar-h);
+      padding: 0 var(--space-3);
+      background: rgb(var(--bg-subtle));
+      border-bottom: 1px solid rgb(var(--border-subtle));
+    }
+    .topbar__btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: rgb(var(--text-primary));
+      cursor: pointer;
+      transition: background-color var(--transition-fast);
+    }
+    .topbar__btn:hover { background: rgb(var(--text-primary) / 0.07); }
+    .topbar__name { font-size: var(--text-xl); font-weight: 700; letter-spacing: -0.01em; }
+
+    /* The open menu looks like the desktop sidebar: brand and tagline, vertical links, settings at the bottom */
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 40;
+      width: min(300px, 86vw);
+      height: 100dvh;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: var(--space-6);
+      padding: var(--space-8) var(--space-5);
+      overflow-y: auto;
+      border-right: 1px solid rgb(var(--border-subtle));
+      border-bottom: 0;
+      transform: translateX(-100%);
+      visibility: hidden;
+      transition: transform var(--transition-base), visibility 0s linear var(--transition-base);
+    }
+    html[data-menu="open"] .sidebar { transform: none; visibility: visible; transition-delay: 0s; box-shadow: 0 0 32px rgb(0 0 0 / 0.3); }
+    .sidebar__head { flex: none; }
+    .sidebar__tagline { display: block; }
+    .sidebar__name { margin: 0 0 var(--space-1); }
+    .sidebar__toggle:not(.sidebar__close) { display: none; }
+    .sidebar__close { display: flex; }
+    .sidebar__nav { display: grid; }
+    .sidebar__link { width: 100%; }
+    .sidebar .sidebar__foot { position: relative; margin-top: auto; padding-top: var(--space-4); border-top: 1px solid rgb(var(--border-subtle)); }
+    .sidebar .settings__panel { top: auto; bottom: calc(100% + var(--space-2)); left: 0; right: 0; min-width: 0; }
+
+    .scrim { z-index: 35; background: rgb(0 0 0 / 0.5); }
+    html[data-menu="open"] { overflow: hidden; }
+    html[data-menu="open"] .scrim { display: block; position: fixed; inset: 0; }
+
+    .persona-tabs { top: var(--topbar-h) !important; }
+    .page--generator .app__main { min-height: calc(100dvh - var(--topbar-h)); }
+  }
+
+  @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+    .sidebar { transition: none; }
+  }
+
+=======
   /* Phones: a top bar with a hamburger button; the menu itself is the same sidebar, slid in as a drawer */
   .topbar, .scrim, .sidebar__close { display: none; }
 
@@ -460,6 +538,7 @@
     .sidebar { transition: none; }
   }
 
+>>>>>>> 5be2220d87a34e4d8f72b2ba95e4655058735ca9
   .control {
     display: flex;
     align-items: center;
@@ -473,10 +552,12 @@
 
   .settings__panel {
     position: absolute;
-    top: calc(100% + var(--space-2));
+    top: auto;
+    bottom: calc(100% + var(--space-2));
+    left: 0px;
     right: 0;
     z-index: 30;
-    min-width: 220px;
+    min-width: 210px;
     padding: var(--space-4);
     border-radius: var(--radius-md);
     background: rgb(var(--bg-surface));
